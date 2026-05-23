@@ -34,6 +34,7 @@ import com.eneko.proyecthub.domain.usecase.company.ViewCandidateProfileUseCase
 import com.eneko.proyecthub.domain.usecase.developer.ApplyToProjectUseCase
 import com.eneko.proyecthub.domain.usecase.developer.GetMyApplicationsUseCase
 import com.eneko.proyecthub.domain.usecase.developer.GetValidatedProjectsUseCase
+import com.eneko.proyecthub.data.remote.client.defaultHttpClientEngine
 import com.eneko.proyecthub.domain.usecase.developer.UpdateDeveloperProfileUseCase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -41,8 +42,9 @@ import io.ktor.client.engine.HttpClientEngine
 /**
  * Grafo de dependencias manual.
  *
- * Cada target (Android/Desktop/iOS) crea su `HttpClientEngine` específico
- * (OkHttp / CIO / Darwin) y se lo pasa a [AppGraph] junto con la [SupabaseConfig].
+ * Por defecto se usa [defaultHttpClientEngine] (resuelto por target via
+ * expect/actual: OkHttp en Android, CIO en JVM). Los tests inyectan un
+ * `MockEngine` pasándolo explícitamente.
  *
  * Es deliberadamente **un solo objeto, sin scopes**: para este proyecto un
  * graph singleton es suficiente; introducir Koin/Kodein añadiría peso sin
@@ -50,9 +52,9 @@ import io.ktor.client.engine.HttpClientEngine
  * este graph se convierte en `class AppGraphProvider` con `fun create(): AppGraph`.
  */
 class AppGraph(
-    engine: HttpClientEngine,
     config: SupabaseConfig,
     private val nowEpochSeconds: () -> Long,
+    engine: HttpClientEngine = defaultHttpClientEngine(),
 ) {
 
     val sessionStore: SessionStore = SessionStore()

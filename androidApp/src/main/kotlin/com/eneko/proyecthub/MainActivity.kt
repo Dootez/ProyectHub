@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.eneko.proyecthub.core.network.SupabaseConfig
 import com.eneko.proyecthub.di.AppGraph
-import io.ktor.client.engine.okhttp.OkHttp
 
 /**
  * Entry point Android. Instancia el [AppGraph] una sola vez por proceso
@@ -29,8 +28,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * `Application` subclass que crea el `AppGraph` con el engine OkHttp para
- * Android. El graph es singleton dentro del proceso y se reusa entre activities.
+ * `Application` subclass que crea el `AppGraph` una sola vez. El engine HTTP
+ * lo resuelve el propio `AppGraph` via `expect/actual` (OkHttp en Android,
+ * CIO en JVM); no necesitamos importar Ktor desde aquí.
  */
 class ProyectHubApp : android.app.Application() {
 
@@ -40,7 +40,6 @@ class ProyectHubApp : android.app.Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(
-            engine = OkHttp.create(),
             config = SupabaseConfig(
                 url = BuildConfig.SUPABASE_URL,
                 anonKey = BuildConfig.SUPABASE_ANON_KEY,
