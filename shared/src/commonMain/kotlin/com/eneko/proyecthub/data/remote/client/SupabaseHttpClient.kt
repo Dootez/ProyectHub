@@ -10,7 +10,6 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -27,10 +26,10 @@ import kotlinx.serialization.json.Json
  * - Content-negotiation con `kotlinx.serialization` (ignora claves
  *   desconocidas para resistir cambios menores de esquema en BBDD).
  *
- * **No instala el [HttpResponseValidator]**: dejamos que Ktor lance las
- * `ClientRequestException` / `ServerResponseException` por defecto, y
- * [com.eneko.proyecthub.core.network.runCatchingDomain] las traduce a
- * [com.eneko.proyecthub.core.result.DomainException].
+ * **No instala el [HttpResponseValidator]**: con `expectSuccess = true` ya
+ * basta para que Ktor lance `ClientRequestException` / `ServerResponseException`
+ * en 4xx/5xx, y [com.eneko.proyecthub.core.network.runCatchingDomain] las
+ * traduce a [com.eneko.proyecthub.core.result.DomainException].
  */
 object SupabaseHttpClientFactory {
 
@@ -54,23 +53,18 @@ object SupabaseHttpClientFactory {
         if (config.enableNetworkLogs) {
             install(Logging) { level = LogLevel.INFO }
         }
+        // `defaultRequest` se evalúa antes de cada request, así un login
+        // posterior se refleja en la próxima llamada sin recrear el cliente.
+        // OJO: el receiver aquí es `DefaultRequest.DefaultRequestBuilder`, no
+        // `HttpRequestBuilder`; por eso la lógica está inlineada en vez de
+        // delegada a una función con firma `HttpRequestBuilder` (cambio
+        // de tipo desde Ktor 3.0).
         defaultRequest {
             contentType(ContentType.Application.Json)
-            applyAuth(this, sessionStore, config)
+            val token = sessionStore.current?.accessToken ?: config.anonKey
+            header("apikey", config.anonKey)
+            header(HttpHeaders.Authorization, "Bearer $token")
         }
-        // Re-emite la cabecera de autorización en cada petición — `defaultRequest`
-        // se evalúa antes de cada request, así un login posterior se refleja en
-        // la próxima llamada sin recrear el cliente.
         extraConfig()
-    }
-
-    private fun applyAuth(
-        builder: HttpRequestBuilder,
-        sessionStore: SessionStore,
-        config: SupabaseConfig,
-    ) {
-        val token = sessionStore.current?.accessToken ?: config.anonKey
-        builder.header("apikey", config.anonKey)
-        builder.header(HttpHeaders.Authorization, "Bearer $token")
     }
 }
