@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -31,11 +28,9 @@ fun PublishProjectScreen(viewModel: PublishProjectViewModel) {
 
     Scaffold(
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = viewModel::save,
-                icon = { Icon(Icons.Filled.Done, contentDescription = null) },
-                text = { Text(if (state is UiState.Loading) "Guardando…" else "Publicar") },
-            )
+            ExtendedFloatingActionButton(onClick = viewModel::save) {
+                Text(if (state is UiState.Loading) "Guardando…" else "Publicar")
+            }
         },
     ) { padding ->
         Column(
