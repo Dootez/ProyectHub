@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,7 +33,7 @@ fun PublishProjectScreen(viewModel: PublishProjectViewModel) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = viewModel::save,
-                icon = { Icon(Icons.Outlined.Save, contentDescription = null) },
+                icon = { Icon(Icons.Filled.Done, contentDescription = null) },
                 text = { Text(if (state is UiState.Loading) "Guardando…" else "Publicar") },
             )
         },
