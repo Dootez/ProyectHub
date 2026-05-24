@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import com.eneko.proyecthub.presentation.auth.signup.SignUpViewModel
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 import com.eneko.proyecthub.presentation.navigation.LocalSession
 import com.eneko.proyecthub.presentation.navigation.RoleHomeScreen
+import com.eneko.proyecthub.presentation.theme.ProyectHubTheme
 
 /**
  * Composable raíz.
@@ -38,7 +38,7 @@ import com.eneko.proyecthub.presentation.navigation.RoleHomeScreen
  */
 @Composable
 fun App(graph: AppGraph) {
-    MaterialTheme {
+    ProyectHubTheme {
         CompositionLocalProvider(LocalAppGraph provides graph) {
             val session by graph.authRepository.session.collectAsStateWithLifecycle()
             var showSignUp by remember { mutableStateOf(false) }
