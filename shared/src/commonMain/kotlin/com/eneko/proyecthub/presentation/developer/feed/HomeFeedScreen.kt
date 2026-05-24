@@ -1,5 +1,6 @@
 package com.eneko.proyecthub.presentation.developer.feed
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,18 +14,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.presentation.common.BudgetTag
 import com.eneko.proyecthub.presentation.common.EmptyState
 import com.eneko.proyecthub.presentation.common.UiStateContainer
+import com.eneko.proyecthub.presentation.developer.detail.ProjectDetailRoute
+import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 
 @Composable
-fun HomeFeedScreen(viewModel: HomeFeedViewModel) {
+fun HomeFeedScreen(
+    viewModel: HomeFeedViewModel,
+    onProjectClick: (Project) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     UiStateContainer(state) { projects ->
         if (projects.isEmpty()) {
@@ -37,15 +47,17 @@ fun HomeFeedScreen(viewModel: HomeFeedViewModel) {
                 modifier = Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(projects, key = { it.id }) { ProjectCard(it) }
+                items(projects, key = { it.id }) { project ->
+                    ProjectCard(project = project, onClick = { onProjectClick(project) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ProjectCard(project: Project) {
-    Card(Modifier.fillMaxWidth()) {
+private fun ProjectCard(project: Project, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -75,5 +87,24 @@ private fun ProjectCard(project: Project) {
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+    }
+}
+
+/**
+ * Voyager [Screen] raíz del tab Feed. Inyecta el ViewModel desde
+ * [LocalAppGraph] y empuja [ProjectDetailRoute] cuando el usuario tapea
+ * una tarjeta. La pantalla composable en sí queda libre de Voyager: lo
+ * único que necesita es la lista de proyectos y el callback de click.
+ */
+data object FeedRoute : Screen {
+    @Composable
+    override fun Content() {
+        val graph = LocalAppGraph.current
+        val navigator = LocalNavigator.currentOrThrow
+        val vm = remember(graph) { HomeFeedViewModel(graph.getValidatedProjects) }
+        HomeFeedScreen(
+            viewModel = vm,
+            onProjectClick = { project -> navigator.push(ProjectDetailRoute(project.id)) },
+        )
     }
 }

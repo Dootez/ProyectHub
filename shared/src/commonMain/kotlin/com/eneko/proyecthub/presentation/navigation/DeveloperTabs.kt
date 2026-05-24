@@ -2,12 +2,13 @@ package com.eneko.proyecthub.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import cafe.adriel.voyager.navigator.CurrentScreen
+import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import com.eneko.proyecthub.presentation.developer.applications.MyApplicationsScreen
 import com.eneko.proyecthub.presentation.developer.applications.MyApplicationsViewModel
-import com.eneko.proyecthub.presentation.developer.feed.HomeFeedScreen
-import com.eneko.proyecthub.presentation.developer.feed.HomeFeedViewModel
+import com.eneko.proyecthub.presentation.developer.feed.FeedRoute
 import com.eneko.proyecthub.presentation.developer.profile.DeveloperProfileScreen
 import com.eneko.proyecthub.presentation.developer.profile.DeveloperProfileViewModel
 
@@ -18,9 +19,9 @@ internal object DeveloperFeedTab : Tab {
 
     @Composable
     override fun Content() {
-        val graph = LocalAppGraph.current
-        val vm = remember(graph) { HomeFeedViewModel(graph.getValidatedProjects) }
-        HomeFeedScreen(viewModel = vm)
+        // `Navigator` anidado: drill-down Feed → ProjectDetail dentro del tab.
+        // El back stack es propio del tab; cambiar de pestaña no lo borra.
+        Navigator(FeedRoute) { CurrentScreen() }
     }
 }
 
