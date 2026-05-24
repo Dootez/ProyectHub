@@ -20,6 +20,14 @@ data class SupabaseConfig(
     init {
         require(url.startsWith("https://")) { "La URL de Supabase debe usar https." }
         require(!url.endsWith("/")) { "La URL no debe terminar con '/'." }
+        // La URL debe ser sólo el host (`https://abcd.supabase.co`), nunca un
+        // path. Si el usuario pega `https://abcd.supabase.co/rest/v1` ó similar,
+        // luego se acumula `/auth/v1/...` encima y todas las peticiones 404an.
+        val withoutScheme = url.removePrefix("https://")
+        require(!withoutScheme.contains('/')) {
+            "La URL de Supabase debe ser sólo el host (sin /rest/v1, /auth/v1 ni " +
+                "ningún otro path). Recibido: '$url'."
+        }
         require(anonKey.isNotBlank()) { "anonKey no puede estar vacía." }
     }
 
