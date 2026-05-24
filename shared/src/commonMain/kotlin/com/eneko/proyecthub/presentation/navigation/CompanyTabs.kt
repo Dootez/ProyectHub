@@ -2,9 +2,12 @@ package com.eneko.proyecthub.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import cafe.adriel.voyager.navigator.CurrentScreen
+import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
-import com.eneko.proyecthub.presentation.common.ComingSoon
+import com.eneko.proyecthub.presentation.company.profile.CompanyProfileRoute
+import com.eneko.proyecthub.presentation.company.projects.MyProjectsRoute
 import com.eneko.proyecthub.presentation.company.publish.PublishProjectScreen
 import com.eneko.proyecthub.presentation.company.publish.PublishProjectViewModel
 
@@ -15,9 +18,9 @@ internal object CompanyProjectsTab : Tab {
 
     @Composable
     override fun Content() {
-        // TODO(iteración 2): listar proyectos con GetMyProjectsUseCase y drill-down
-        // a CandidatesScreen al pulsar uno. Por ahora, placeholder.
-        ComingSoon(title = "Mis ofertas")
+        // Drill-down dentro del tab: MyProjects → Candidates → CandidateDetail.
+        // Cambiar de tab conserva el back stack hasta que el usuario lo pope.
+        Navigator(MyProjectsRoute) { CurrentScreen() }
     }
 }
 
@@ -48,7 +51,8 @@ internal object CompanyProfileTab : Tab {
 
     @Composable
     override fun Content() {
-        // TODO(iteración 2): editar perfil con CompanyRepository.update + nuevo VM.
-        ComingSoon(title = "Mi empresa")
+        // Pestaña sin drill-down: una sola pantalla, delegamos al `Content`
+        // del Route directamente para reutilizar el wiring de DI.
+        CompanyProfileRoute.Content()
     }
 }

@@ -6,21 +6,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.core.screen.ScreenKey
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.DeveloperProfile
 import com.eneko.proyecthub.presentation.common.UiStateContainer
+import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CandidateDetailScreen(viewModel: CandidateDetailViewModel) {
+fun CandidateDetailScreen(viewModel: CandidateDetailViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    UiStateContainer(state) { dev ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("CV del candidato") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Volver") } },
+            )
+        },
+    ) { padding ->
+    UiStateContainer(state, Modifier.padding(padding)) { dev ->
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -31,6 +50,34 @@ fun CandidateDetailScreen(viewModel: CandidateDetailViewModel) {
 
             CvSection(dev)
         }
+    }
+    }
+}
+
+/**
+ * Voyager [Screen] del nivel 3 del drill-down de empresa
+ * (`MyProjects → Candidates → CandidateDetail`). Al instanciar el ViewModel
+ * automáticamente se dispara la transición `unread → read` vía
+ * `ViewCandidateProfileUseCase`.
+ */
+data class CandidateDetailRoute(
+    val developerId: String,
+    val projectId: Long,
+) : Screen {
+    override val key: ScreenKey = "candidate-detail-$developerId-$projectId"
+
+    @Composable
+    override fun Content() {
+        val graph = LocalAppGraph.current
+        val navigator = LocalNavigator.currentOrThrow
+        val vm = remember(graph, developerId, projectId) {
+            CandidateDetailViewModel(
+                developerId = developerId,
+                projectId = projectId,
+                viewCandidateProfile = graph.viewCandidateProfile,
+            )
+        }
+        CandidateDetailScreen(viewModel = vm, onBack = { navigator.pop() })
     }
 }
 

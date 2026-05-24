@@ -25,11 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.core.screen.ScreenKey
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.ApplicationStatus
 import com.eneko.proyecthub.domain.usecase.company.Candidate
 import com.eneko.proyecthub.presentation.common.EmptyState
 import com.eneko.proyecthub.presentation.common.StatusBadge
 import com.eneko.proyecthub.presentation.common.UiStateContainer
+import com.eneko.proyecthub.presentation.company.candidate.CandidateDetailRoute
+import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 
 @Composable
 fun CandidatesScreen(
@@ -99,5 +105,40 @@ private fun CandidateRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * Voyager [Screen] del nivel 2 del drill-down de empresa
+ * (`MyProjects → Candidates`). Empuja [CandidateDetailRoute] al pulsar un
+ * candidato — y la transición `unread → read` ya la dispara el ViewModel
+ * del detalle al instanciarse (ver `CandidateDetailViewModel`).
+ */
+data class CandidatesRoute(val projectId: Long) : Screen {
+    override val key: ScreenKey = "candidates-$projectId"
+
+    @Composable
+    override fun Content() {
+        val graph = LocalAppGraph.current
+        val navigator = LocalNavigator.currentOrThrow
+        val vm = remember(graph, projectId) {
+            CandidatesViewModel(
+                projectId = projectId,
+                getCandidates = graph.getCandidates,
+                updateStatus = graph.updateApplicationStatus,
+            )
+        }
+        CandidatesScreen(
+            viewModel = vm,
+            onOpenCandidate = { candidate ->
+                vm.markLocallyAsRead(candidate)
+                navigator.push(
+                    CandidateDetailRoute(
+                        developerId = candidate.application.developerId,
+                        projectId = projectId,
+                    )
+                )
+            },
+        )
     }
 }
