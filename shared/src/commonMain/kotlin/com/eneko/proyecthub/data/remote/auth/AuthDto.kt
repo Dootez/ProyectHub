@@ -28,25 +28,41 @@ internal data class GoTrueUser(
     @SerialName("user_metadata") val metadata: JsonObject? = null,
 )
 
+/**
+ * Respuesta de GoTrue `/token` y `/signup`. Todos los campos son nullable
+ * porque `/signup` con email-confirmation activado devuelve **solo el user**
+ * (sin tokens) — la sesión no existe hasta que el usuario clica el link del
+ * correo. `signIn` siempre devuelve los tokens; `signUp` puede no hacerlo.
+ *
+ * Usa [toDomainOrNull] para diferenciar los dos casos en la capa de
+ * repositorio.
+ */
 @Serializable
 internal data class GoTrueSession(
-    @SerialName("access_token") val accessToken: String,
-    @SerialName("refresh_token") val refreshToken: String,
+    @SerialName("access_token") val accessToken: String? = null,
+    @SerialName("refresh_token") val refreshToken: String? = null,
     @SerialName("expires_at") val expiresAt: Long? = null,
     @SerialName("expires_in") val expiresIn: Long? = null,
-    @SerialName("user") val user: GoTrueUser,
+    @SerialName("user") val user: GoTrueUser? = null,
 )
 
-internal fun GoTrueSession.toDomain(currentEpochSeconds: Long): Session {
-    val role = user.metadata?.get("role")?.asStringOrNull()
+/**
+ * Devuelve [Session] si la respuesta trae tokens y user; `null` en caso
+ * contrario (típicamente: signup con email confirmation activado).
+ */
+internal fun GoTrueSession.toDomainOrNull(currentEpochSeconds: Long): Session? {
+    val token = accessToken ?: return null
+    val refresh = refreshToken ?: return null
+    val u = user ?: return null
+    val role = u.metadata?.get("role")?.asStringOrNull()
         ?.let(UserRole::fromRaw) ?: UserRole.DEVELOPER
     val absoluteExpiry = expiresAt ?: (currentEpochSeconds + (expiresIn ?: 0L))
     return Session(
-        accessToken = accessToken,
-        refreshToken = refreshToken,
+        accessToken = token,
+        refreshToken = refresh,
         expiresAt = absoluteExpiry,
-        userId = user.id,
-        email = user.email,
+        userId = u.id,
+        email = u.email,
         role = role,
     )
 }

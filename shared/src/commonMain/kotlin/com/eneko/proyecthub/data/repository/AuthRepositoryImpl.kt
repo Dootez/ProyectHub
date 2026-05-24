@@ -1,8 +1,9 @@
 package com.eneko.proyecthub.data.repository
 
 import com.eneko.proyecthub.core.network.runCatchingDomain
+import com.eneko.proyecthub.core.result.DomainException
 import com.eneko.proyecthub.data.remote.auth.AuthApi
-import com.eneko.proyecthub.data.remote.auth.toDomain
+import com.eneko.proyecthub.data.remote.auth.toDomainOrNull
 import com.eneko.proyecthub.data.remote.session.SessionStore
 import com.eneko.proyecthub.domain.model.Session
 import com.eneko.proyecthub.domain.model.UserRole
@@ -15,7 +16,10 @@ import kotlinx.coroutines.withContext
  * Ejecuta autenticación contra GoTrue y mantiene [SessionStore] al día.
  *
  * - Dispatchers: I/O.
- * - Errores: 400/401 de GoTrue se traducen a [com.eneko.proyecthub.core.result.DomainException.Authentication].
+ * - Errores: 400/401 de GoTrue se traducen a [DomainException.Authentication].
+ * - Si signup devuelve respuesta sin tokens (modo "Confirm email" activado en
+ *   Supabase), se lanza [DomainException.Validation] con mensaje accionable
+ *   para que la UI lo muestre tal cual.
  */
 internal class AuthRepositoryImpl(
     private val api: AuthApi,
@@ -28,7 +32,11 @@ internal class AuthRepositoryImpl(
     override suspend fun signIn(email: String, password: String): Session = withContext(Dispatchers.IO) {
         runCatchingDomain("la autenticación") {
             val dto = api.signInWithPassword(email, password)
-            val mapped = dto.toDomain(nowEpochSeconds())
+            val mapped = dto.toDomainOrNull(nowEpochSeconds())
+                ?: throw DomainException.Authentication(
+                    "Credenciales válidas pero el servidor no devolvió tokens. " +
+                        "Si tu cuenta requiere confirmación por email, confírmala antes de iniciar sesión."
+                )
             sessionStore.update(mapped)
             mapped
         }
@@ -43,7 +51,11 @@ internal class AuthRepositoryImpl(
         runCatchingDomain("el alta") {
             val full = metadata + mapOf("role" to role.raw)
             val dto = api.signUp(email, password, full)
-            val mapped = dto.toDomain(nowEpochSeconds())
+            val mapped = dto.toDomainOrNull(nowEpochSeconds())
+                ?: throw DomainException.Validation(
+                    "Cuenta creada. Te hemos enviado un email para confirmar tu " +
+                        "dirección — confírmalo y vuelve para iniciar sesión."
+                )
             sessionStore.update(mapped)
             mapped
         }
