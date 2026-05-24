@@ -29,6 +29,7 @@ import com.eneko.proyecthub.domain.usecase.company.CreateProjectUseCase
 import com.eneko.proyecthub.domain.usecase.company.GetCandidatesUseCase
 import com.eneko.proyecthub.domain.usecase.company.GetMyProjectsUseCase
 import com.eneko.proyecthub.domain.usecase.company.UpdateApplicationStatusUseCase
+import com.eneko.proyecthub.domain.usecase.company.UpdateCompanyProfileUseCase
 import com.eneko.proyecthub.domain.usecase.company.UpdateProjectUseCase
 import com.eneko.proyecthub.domain.usecase.company.ViewCandidateProfileUseCase
 import com.eneko.proyecthub.domain.usecase.developer.ApplyToProjectUseCase
@@ -94,6 +95,7 @@ class AppGraph(
     val getCandidates = GetCandidatesUseCase(applicationRepository, developerRepository)
     val viewCandidateProfile = ViewCandidateProfileUseCase(applicationRepository, developerRepository)
     val updateApplicationStatus = UpdateApplicationStatusUseCase(applicationRepository)
+    val updateCompanyProfile = UpdateCompanyProfileUseCase(companyRepository)
 
     fun close() {
         httpClient.close()
