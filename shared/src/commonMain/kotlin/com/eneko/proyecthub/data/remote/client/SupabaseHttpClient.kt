@@ -9,6 +9,7 @@ import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.header
 import io.ktor.http.ContentType
@@ -51,7 +52,19 @@ object SupabaseHttpClientFactory {
         expectSuccess = true
         install(ContentNegotiation) { json(json) }
         if (config.enableNetworkLogs) {
-            install(Logging) { level = LogLevel.INFO }
+            install(Logging) {
+                level = LogLevel.ALL
+                // Logger explícito con un tag reconocible — el por defecto de Ktor
+                // imprime con tag `System.out` en Android, complicando el filtrado.
+                logger = object : Logger {
+                    override fun log(message: String) {
+                        println("[SupabaseHttp] $message")
+                    }
+                }
+                // Importante: redactar el JWT del header Authorization para que
+                // no aparezca en logcat. Los demás headers sí se imprimen.
+                sanitizeHeader { header -> header == HttpHeaders.Authorization.toString() }
+            }
         }
         // `defaultRequest` se evalúa antes de cada request, así un login
         // posterior se refleja en la próxima llamada sin recrear el cliente.
