@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.eneko.proyecthub.core.network.SupabaseConfig
+import com.eneko.proyecthub.data.remote.session.AndroidSessionStorage
 import com.eneko.proyecthub.di.AppGraph
 
 /**
@@ -46,6 +47,7 @@ class ProyectHubApp : android.app.Application() {
                 enableNetworkLogs = BuildConfig.DEBUG,
             ),
             nowEpochSeconds = { System.currentTimeMillis() / 1000 },
+            sessionStorage = AndroidSessionStorage(this),
         )
     }
 

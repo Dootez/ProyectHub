@@ -3,6 +3,8 @@ package com.eneko.proyecthub.di
 import com.eneko.proyecthub.core.network.SupabaseConfig
 import com.eneko.proyecthub.data.remote.auth.AuthApi
 import com.eneko.proyecthub.data.remote.client.SupabaseHttpClientFactory
+import com.eneko.proyecthub.data.remote.session.NoOpSessionStorage
+import com.eneko.proyecthub.data.remote.session.SessionStorage
 import com.eneko.proyecthub.data.remote.session.SessionStore
 import com.eneko.proyecthub.data.repository.AdminMetricsRepositoryImpl
 import com.eneko.proyecthub.data.repository.ApplicationRepositoryImpl
@@ -55,10 +57,11 @@ import io.ktor.client.engine.HttpClientEngine
 class AppGraph(
     config: SupabaseConfig,
     private val nowEpochSeconds: () -> Long,
+    sessionStorage: SessionStorage = NoOpSessionStorage,
     engine: HttpClientEngine = defaultHttpClientEngine(),
 ) {
 
-    val sessionStore: SessionStore = SessionStore()
+    val sessionStore: SessionStore = SessionStore(sessionStorage)
 
     private val httpClient: HttpClient =
         SupabaseHttpClientFactory.create(engine, config, sessionStore)
