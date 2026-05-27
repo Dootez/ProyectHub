@@ -53,7 +53,12 @@ object SupabaseHttpClientFactory {
         install(ContentNegotiation) { json(json) }
         if (config.enableNetworkLogs) {
             install(Logging) {
-                level = LogLevel.ALL
+                // INFO loguea método + URL + status. Antes usábamos ALL (cabeceras
+                // y body completos) y se notaba en el rendimiento durante el
+                // pull-to-refresh: cada list response (cientos de bytes) se
+                // imprimía línea a línea en logcat. Si necesitas debug fino
+                // puntual, sube a HEADERS o ALL temporalmente.
+                level = LogLevel.INFO
                 // Logger explícito con un tag reconocible — el por defecto de Ktor
                 // imprime con tag `System.out` en Android, complicando el filtrado.
                 logger = object : Logger {
@@ -61,8 +66,8 @@ object SupabaseHttpClientFactory {
                         println("[SupabaseHttp] $message")
                     }
                 }
-                // Importante: redactar el JWT del header Authorization para que
-                // no aparezca en logcat. Los demás headers sí se imprimen.
+                // Redacta el JWT del header Authorization aunque a nivel INFO no
+                // se impriman headers — defensivo por si alguien sube el nivel.
                 sanitizeHeader { header -> header == HttpHeaders.Authorization.toString() }
             }
         }
