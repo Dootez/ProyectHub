@@ -54,26 +54,38 @@ class DeveloperProfileViewModel(
     fun onContactEmailChange(v: String) = mutate { it.copy(contactEmail = v) }
     fun onAvatarUrlChange(v: String) = mutate { it.copy(avatarUrl = v.ifBlank { null }) }
 
-    // ----- CV: añadir / quitar items por categoría -----
+    // ----- CV: añadir / actualizar / quitar items por categoría -----
     fun addEducation(item: Education) = mutate { it.copy(education = it.education + item) }
+    fun updateEducation(index: Int, item: Education) =
+        mutate { it.copy(education = it.education.replaceAt(index, item)) }
     fun removeEducation(index: Int) = mutate { it.copy(education = it.education.removeAt(index)) }
 
     fun addCertification(item: Certification) =
         mutate { it.copy(certifications = it.certifications + item) }
+    fun updateCertification(index: Int, item: Certification) =
+        mutate { it.copy(certifications = it.certifications.replaceAt(index, item)) }
     fun removeCertification(index: Int) =
         mutate { it.copy(certifications = it.certifications.removeAt(index)) }
 
     fun addLanguage(item: Language) = mutate { it.copy(languages = it.languages + item) }
+    fun updateLanguage(index: Int, item: Language) =
+        mutate { it.copy(languages = it.languages.replaceAt(index, item)) }
     fun removeLanguage(index: Int) = mutate { it.copy(languages = it.languages.removeAt(index)) }
 
     fun addExperience(item: ExperienceItem) = mutate { it.copy(experience = it.experience + item) }
+    fun updateExperience(index: Int, item: ExperienceItem) =
+        mutate { it.copy(experience = it.experience.replaceAt(index, item)) }
     fun removeExperience(index: Int) = mutate { it.copy(experience = it.experience.removeAt(index)) }
 
     fun addProject(item: PortfolioProject) = mutate { it.copy(projects = it.projects + item) }
+    fun updateProject(index: Int, item: PortfolioProject) =
+        mutate { it.copy(projects = it.projects.replaceAt(index, item)) }
     fun removeProject(index: Int) = mutate { it.copy(projects = it.projects.removeAt(index)) }
 
     fun addInterestLink(item: InterestLink) =
         mutate { it.copy(interestLinks = it.interestLinks + item) }
+    fun updateInterestLink(index: Int, item: InterestLink) =
+        mutate { it.copy(interestLinks = it.interestLinks.replaceAt(index, item)) }
     fun removeInterestLink(index: Int) =
         mutate { it.copy(interestLinks = it.interestLinks.removeAt(index)) }
 
@@ -89,3 +101,6 @@ class DeveloperProfileViewModel(
 
 private fun <T> List<T>.removeAt(index: Int): List<T> =
     if (index in indices) toMutableList().also { it.removeAt(index) } else this
+
+private fun <T> List<T>.replaceAt(index: Int, value: T): List<T> =
+    if (index in indices) toMutableList().also { it[index] = value } else this

@@ -43,50 +43,35 @@ fun DeveloperProfileScreen(viewModel: DeveloperProfileViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionTitle("Datos básicos")
-        OutlinedTextField(
-            value = profile.firstName, onValueChange = viewModel::onFirstNameChange,
-            label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = profile.lastName, onValueChange = viewModel::onLastNameChange,
-            label = { Text("Apellidos") }, modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = profile.phone, onValueChange = viewModel::onPhoneChange,
-            label = { Text("Teléfono") }, modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = profile.contactEmail, onValueChange = viewModel::onContactEmailChange,
-            label = { Text("Email de contacto") }, modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = profile.avatarUrl.orEmpty(), onValueChange = viewModel::onAvatarUrlChange,
-            label = { Text("URL del avatar (opcional)") }, modifier = Modifier.fillMaxWidth(),
-        )
+        OutlinedTextField(profile.firstName, viewModel::onFirstNameChange, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(profile.lastName, viewModel::onLastNameChange, label = { Text("Apellidos") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(profile.phone, viewModel::onPhoneChange, label = { Text("Teléfono") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(profile.contactEmail, viewModel::onContactEmailChange, label = { Text("Email de contacto") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(profile.avatarUrl.orEmpty(), viewModel::onAvatarUrlChange, label = { Text("URL del avatar (opcional)") }, modifier = Modifier.fillMaxWidth())
 
         Divider()
         SectionTitle("Experiencia")
-        ExperienceSection(profile.experience, viewModel::addExperience, viewModel::removeExperience)
+        ExperienceSection(profile.experience, viewModel::addExperience, viewModel::updateExperience, viewModel::removeExperience)
 
         Divider()
         SectionTitle("Formación")
-        EducationSection(profile.education, viewModel::addEducation, viewModel::removeEducation)
+        EducationSection(profile.education, viewModel::addEducation, viewModel::updateEducation, viewModel::removeEducation)
 
         Divider()
         SectionTitle("Idiomas")
-        LanguagesSection(profile.languages, viewModel::addLanguage, viewModel::removeLanguage)
+        LanguagesSection(profile.languages, viewModel::addLanguage, viewModel::updateLanguage, viewModel::removeLanguage)
 
         Divider()
         SectionTitle("Certificaciones")
-        CertificationsSection(profile.certifications, viewModel::addCertification, viewModel::removeCertification)
+        CertificationsSection(profile.certifications, viewModel::addCertification, viewModel::updateCertification, viewModel::removeCertification)
 
         Divider()
         SectionTitle("Proyectos")
-        ProjectsSection(profile.projects, viewModel::addProject, viewModel::removeProject)
+        ProjectsSection(profile.projects, viewModel::addProject, viewModel::updateProject, viewModel::removeProject)
 
         Divider()
         SectionTitle("Enlaces de interés")
-        InterestLinksSection(profile.interestLinks, viewModel::addInterestLink, viewModel::removeInterestLink)
+        InterestLinksSection(profile.interestLinks, viewModel::addInterestLink, viewModel::updateInterestLink, viewModel::removeInterestLink)
 
         Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Text("Guardar cambios")
@@ -94,51 +79,51 @@ fun DeveloperProfileScreen(viewModel: DeveloperProfileViewModel) {
     }
 }
 
-// ---------- Composables auxiliares reutilizados por todas las secciones ----------
+// ---------- Estado interno de cada sección ----------
 
-@Composable
-private fun SectionTitle(text: String) {
+private sealed interface SectionMode {
+    data object Idle : SectionMode
+    data object Adding : SectionMode
+    data class Editing(val index: Int) : SectionMode
+}
+
+// ---------- Composables auxiliares ----------
+
+@Composable private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 }
 
-@Composable
-private fun Divider() {
+@Composable private fun Divider() {
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
 }
 
-/**
- * Fila de un item del CV: resumen + botón "Quitar". No hay edición — se
- * quita y se vuelve a añadir si hace falta. Trade-off consciente por
- * simplicidad de UI en este MVP.
- */
 @Composable
-private fun ItemRow(primary: String, secondary: String?, onRemove: () -> Unit) {
+private fun ItemRow(primary: String, secondary: String?, onEdit: () -> Unit, onRemove: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(primary, style = MaterialTheme.typography.bodyMedium)
                 if (!secondary.isNullOrBlank()) {
-                    Text(
-                        text = secondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            TextButton(onClick = onEdit) { Text("Editar") }
             TextButton(onClick = onRemove) { Text("Quitar") }
         }
     }
 }
 
 @Composable
-private fun FormActions(onCancel: () -> Unit, onConfirm: () -> Unit) {
+private fun FormActions(onCancel: () -> Unit, onConfirm: () -> Unit, confirmLabel: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancelar") }
-        Button(onClick = onConfirm, modifier = Modifier.weight(1f)) { Text("Añadir") }
+        Button(onClick = onConfirm, modifier = Modifier.weight(1f)) { Text(confirmLabel) }
     }
+}
+
+@Composable
+private fun AddButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
 
 // ---------- Experiencia ----------
@@ -147,39 +132,48 @@ private fun FormActions(onCancel: () -> Unit, onConfirm: () -> Unit) {
 private fun ExperienceSection(
     items: List<ExperienceItem>,
     onAdd: (ExperienceItem) -> Unit,
+    onUpdate: (Int, ExperienceItem) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
         ItemRow(
             primary = "${item.position} @ ${item.company}",
             secondary = listOfNotNull(item.period, item.description).joinToString(" — "),
-            onRemove = { onRemove(index) },
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
         )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var company by remember { mutableStateOf("") }
-        var position by remember { mutableStateOf("") }
-        var period by remember { mutableStateOf("") }
-        var description by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir experiencia") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var company by remember(mode) { mutableStateOf(initial?.company.orEmpty()) }
+        var position by remember(mode) { mutableStateOf(initial?.position.orEmpty()) }
+        var period by remember(mode) { mutableStateOf(initial?.period.orEmpty()) }
+        var description by remember(mode) { mutableStateOf(initial?.description.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(company, { company = it }, label = { Text("Empresa") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(position, { position = it }, label = { Text("Puesto") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(period, { period = it }, label = { Text("Periodo (ej. 2022 - actualidad)") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(description, { description = it }, label = { Text("Descripción") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (company.isNotBlank() && position.isNotBlank()) {
-                        onAdd(ExperienceItem(company, position, period.ifBlank { null }, description.ifBlank { null }))
-                        showForm = false
+                        val item = ExperienceItem(company, position, period.ifBlank { null }, description.ifBlank { null })
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir experiencia")
         }
     }
 }
@@ -190,37 +184,46 @@ private fun ExperienceSection(
 private fun EducationSection(
     items: List<Education>,
     onAdd: (Education) -> Unit,
+    onUpdate: (Int, Education) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
         ItemRow(
             primary = "${item.title} — ${item.institution}",
             secondary = item.year,
-            onRemove = { onRemove(index) },
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
         )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var institution by remember { mutableStateOf("") }
-        var title by remember { mutableStateOf("") }
-        var year by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir formación") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var institution by remember(mode) { mutableStateOf(initial?.institution.orEmpty()) }
+        var title by remember(mode) { mutableStateOf(initial?.title.orEmpty()) }
+        var year by remember(mode) { mutableStateOf(initial?.year.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(institution, { institution = it }, label = { Text("Centro / Universidad") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(title, { title = it }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(year, { year = it }, label = { Text("Año (opcional)") }, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (institution.isNotBlank() && title.isNotBlank()) {
-                        onAdd(Education(institution, title, year.ifBlank { null }))
-                        showForm = false
+                        val item = Education(institution, title, year.ifBlank { null })
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir formación")
         }
     }
 }
@@ -231,31 +234,44 @@ private fun EducationSection(
 private fun LanguagesSection(
     items: List<Language>,
     onAdd: (Language) -> Unit,
+    onUpdate: (Int, Language) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
-        ItemRow(primary = item.name, secondary = item.level, onRemove = { onRemove(index) })
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
+        ItemRow(
+            primary = item.name,
+            secondary = item.level,
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
+        )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var name by remember { mutableStateOf("") }
-        var level by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir idioma") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var name by remember(mode) { mutableStateOf(initial?.name.orEmpty()) }
+        var level by remember(mode) { mutableStateOf(initial?.level.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Idioma") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(level, { level = it }, label = { Text("Nivel (A1-C2 / nativo)") }, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (name.isNotBlank() && level.isNotBlank()) {
-                        onAdd(Language(name, level))
-                        showForm = false
+                        val item = Language(name, level)
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir idioma")
         }
     }
 }
@@ -266,37 +282,46 @@ private fun LanguagesSection(
 private fun CertificationsSection(
     items: List<Certification>,
     onAdd: (Certification) -> Unit,
+    onUpdate: (Int, Certification) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
         ItemRow(
             primary = item.name,
             secondary = listOfNotNull(item.issuer, item.year).joinToString(" · "),
-            onRemove = { onRemove(index) },
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
         )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var name by remember { mutableStateOf("") }
-        var issuer by remember { mutableStateOf("") }
-        var year by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir certificación") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var name by remember(mode) { mutableStateOf(initial?.name.orEmpty()) }
+        var issuer by remember(mode) { mutableStateOf(initial?.issuer.orEmpty()) }
+        var year by remember(mode) { mutableStateOf(initial?.year.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Nombre de la certificación") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(issuer, { issuer = it }, label = { Text("Emisor (opcional)") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(year, { year = it }, label = { Text("Año (opcional)") }, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (name.isNotBlank()) {
-                        onAdd(Certification(name, issuer.ifBlank { null }, year.ifBlank { null }))
-                        showForm = false
+                        val item = Certification(name, issuer.ifBlank { null }, year.ifBlank { null })
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir certificación")
         }
     }
 }
@@ -307,37 +332,46 @@ private fun CertificationsSection(
 private fun ProjectsSection(
     items: List<PortfolioProject>,
     onAdd: (PortfolioProject) -> Unit,
+    onUpdate: (Int, PortfolioProject) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
         ItemRow(
             primary = item.name,
             secondary = listOfNotNull(item.description, item.url).joinToString(" — "),
-            onRemove = { onRemove(index) },
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
         )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var name by remember { mutableStateOf("") }
-        var description by remember { mutableStateOf("") }
-        var url by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir proyecto") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var name by remember(mode) { mutableStateOf(initial?.name.orEmpty()) }
+        var description by remember(mode) { mutableStateOf(initial?.description.orEmpty()) }
+        var url by remember(mode) { mutableStateOf(initial?.url.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Nombre del proyecto") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(description, { description = it }, label = { Text("Descripción (opcional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(url, { url = it }, label = { Text("URL (opcional)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(url, { url = it }, label = { Text("URL (opcional, https://…)") }, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (name.isNotBlank()) {
-                        onAdd(PortfolioProject(name, description.ifBlank { null }, url.ifBlank { null }))
-                        showForm = false
+                        val item = PortfolioProject(name, description.ifBlank { null }, url.ifBlank { null })
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir proyecto")
         }
     }
 }
@@ -348,31 +382,44 @@ private fun ProjectsSection(
 private fun InterestLinksSection(
     items: List<InterestLink>,
     onAdd: (InterestLink) -> Unit,
+    onUpdate: (Int, InterestLink) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    items.forEachIndexed { index, item ->
-        ItemRow(primary = item.label, secondary = item.url, onRemove = { onRemove(index) })
+    var mode: SectionMode by remember { mutableStateOf(SectionMode.Idle) }
+    items.forEachIndexed { i, item ->
+        ItemRow(
+            primary = item.label,
+            secondary = item.url,
+            onEdit = { mode = SectionMode.Editing(i) },
+            onRemove = {
+                onRemove(i)
+                if ((mode as? SectionMode.Editing)?.index == i) mode = SectionMode.Idle
+            },
+        )
     }
-    var showForm by remember { mutableStateOf(false) }
-    if (showForm) {
-        var label by remember { mutableStateOf("") }
-        var url by remember { mutableStateOf("") }
+    if (mode is SectionMode.Idle) {
+        AddButton("+ Añadir enlace") { mode = SectionMode.Adding }
+    } else {
+        val initial = (mode as? SectionMode.Editing)?.index?.let { items.getOrNull(it) }
+        var label by remember(mode) { mutableStateOf(initial?.label.orEmpty()) }
+        var url by remember(mode) { mutableStateOf(initial?.url.orEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(label, { label = it }, label = { Text("Etiqueta (ej. GitHub)") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(url, { url = it }, label = { Text("URL") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(url, { url = it }, label = { Text("URL (https://…)") }, modifier = Modifier.fillMaxWidth())
             FormActions(
-                onCancel = { showForm = false },
+                onCancel = { mode = SectionMode.Idle },
+                confirmLabel = if (mode is SectionMode.Editing) "Guardar" else "Añadir",
                 onConfirm = {
                     if (label.isNotBlank() && url.isNotBlank()) {
-                        onAdd(InterestLink(label, url))
-                        showForm = false
+                        val item = InterestLink(label, url)
+                        when (val m = mode) {
+                            is SectionMode.Editing -> onUpdate(m.index, item)
+                            else -> onAdd(item)
+                        }
+                        mode = SectionMode.Idle
                     }
                 },
             )
-        }
-    } else {
-        OutlinedButton(onClick = { showForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Añadir enlace")
         }
     }
 }
