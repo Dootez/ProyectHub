@@ -12,10 +12,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,6 +45,17 @@ fun ProjectDetailScreen(
 ) {
     val projectState by viewModel.project.collectAsStateWithLifecycle()
     val applyState by viewModel.applyState.collectAsStateWithLifecycle()
+    val snackbarHost = remember { SnackbarHostState() }
+
+    // Cuando applyState llega a Success, dispara el Snackbar una vez.
+    // Re-key por la propia referencia de applyState para no repetirlo.
+    LaunchedEffect(applyState) {
+        if (applyState is UiState.Success<*>) {
+            snackbarHost.showSnackbar(
+                "✅ Postulación enviada. La empresa la verá en su panel."
+            )
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -52,6 +66,7 @@ fun ProjectDetailScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         UiStateContainer(projectState, Modifier.padding(padding)) { project ->
             Column(
@@ -95,11 +110,17 @@ fun ProjectDetailScreen(
 @Composable
 private fun ApplyBlock(state: UiState<*>?, onApply: () -> Unit) {
     when (state) {
-        is UiState.Success<*> -> Text(
-            text = "✅ Postulación enviada. La empresa la verá en su panel.",
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        )
+        is UiState.Success<*> -> {
+            // El feedback de éxito sale por el Snackbar (ver ProjectDetailScreen).
+            // El botón queda deshabilitado para evitar dobles postulaciones —
+            // el constraint `unique_developer_project_application` también lo
+            // rechazaría en BBDD, pero esto da feedback inmediato.
+            Button(
+                onClick = onApply,
+                enabled = false,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            ) { Text("Ya te has postulado") }
+        }
         is UiState.Error -> {
             Text(
                 text = state.message,
