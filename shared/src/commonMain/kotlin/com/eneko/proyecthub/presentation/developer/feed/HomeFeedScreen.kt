@@ -26,6 +26,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.presentation.common.BudgetTag
 import com.eneko.proyecthub.presentation.common.EmptyState
+import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.developer.detail.ProjectDetailRoute
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
@@ -36,19 +37,22 @@ fun HomeFeedScreen(
     onProjectClick: (Project) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    UiStateContainer(state) { projects ->
-        if (projects.isEmpty()) {
-            EmptyState(
-                title = "Sin proyectos disponibles",
-                description = "Ajusta los filtros o vuelve más tarde.",
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(projects, key = { it.id }) { project ->
-                    ProjectCard(project = project, onClick = { onProjectClick(project) })
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    PullToRefreshContainer(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
+        UiStateContainer(state) { projects ->
+            if (projects.isEmpty()) {
+                EmptyState(
+                    title = "Sin proyectos disponibles",
+                    description = "Ajusta los filtros o vuelve más tarde.",
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(projects, key = { it.id }) { project ->
+                        ProjectCard(project = project, onClick = { onProjectClick(project) })
+                    }
                 }
             }
         }

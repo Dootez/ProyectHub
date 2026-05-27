@@ -19,11 +19,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eneko.proyecthub.domain.model.UserRole
 import com.eneko.proyecthub.presentation.common.EmptyState
+import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 
 @Composable
 fun UserManagementScreen(viewModel: UserManagementViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { viewModel.setRoleFilter(null) }, label = { Text("Todos") })
@@ -32,7 +34,12 @@ fun UserManagementScreen(viewModel: UserManagementViewModel) {
             AssistChip(onClick = { viewModel.setRoleFilter(UserRole.ADMIN) }, label = { Text("Admins") })
             AssistChip(onClick = { viewModel.setOrder(true) }, label = { Text("Recientes") })
         }
-        UiStateContainer(state, Modifier.padding(top = 12.dp)) { users ->
+        PullToRefreshContainer(
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+        UiStateContainer(state) { users ->
             if (users.isEmpty()) {
                 EmptyState(title = "Sin usuarios", description = "Ajusta los filtros para ver resultados.")
             } else {
@@ -54,6 +61,7 @@ fun UserManagementScreen(viewModel: UserManagementViewModel) {
                     }
                 }
             }
+        }
         }
     }
 }

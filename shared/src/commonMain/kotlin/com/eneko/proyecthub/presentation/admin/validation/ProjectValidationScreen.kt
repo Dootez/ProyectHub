@@ -22,28 +22,32 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.presentation.common.EmptyState
+import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 
 @Composable
 fun ProjectValidationScreen(viewModel: ProjectValidationViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    UiStateContainer(state) { projects ->
-        if (projects.isEmpty()) {
-            EmptyState(
-                title = "Sin tareas pendientes",
-                description = "No hay proyectos esperando validación. Vuelve más tarde.",
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(projects, key = { it.id }) { project ->
-                    PendingProjectCard(
-                        project = project,
-                        onApprove = { viewModel.approve(project) },
-                        onReject = { viewModel.reject(project) },
-                    )
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    PullToRefreshContainer(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
+        UiStateContainer(state) { projects ->
+            if (projects.isEmpty()) {
+                EmptyState(
+                    title = "Sin tareas pendientes",
+                    description = "No hay proyectos esperando validación. Vuelve más tarde.",
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(projects, key = { it.id }) { project ->
+                        PendingProjectCard(
+                            project = project,
+                            onApprove = { viewModel.approve(project) },
+                            onReject = { viewModel.reject(project) },
+                        )
+                    }
                 }
             }
         }

@@ -32,6 +32,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.ApplicationStatus
 import com.eneko.proyecthub.domain.usecase.company.Candidate
 import com.eneko.proyecthub.presentation.common.EmptyState
+import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
 import com.eneko.proyecthub.presentation.common.StatusBadge
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.company.candidate.CandidateDetailRoute
@@ -43,27 +44,30 @@ fun CandidatesScreen(
     onOpenCandidate: (Candidate) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    UiStateContainer(state) { candidates ->
-        if (candidates.isEmpty()) {
-            EmptyState(
-                title = "Sin candidatos",
-                description = "Cuando algún Developer postule, aparecerá aquí.",
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(candidates, key = { it.application.id }) { candidate ->
-                    CandidateRow(
-                        candidate = candidate,
-                        onOpen = {
-                            // Reflejo optimista del UPDATE → `read` que disparará el detalle.
-                            viewModel.markLocallyAsRead(candidate)
-                            onOpenCandidate(candidate)
-                        },
-                        onStatusChange = { viewModel.changeStatus(candidate, it) },
-                    )
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    PullToRefreshContainer(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
+        UiStateContainer(state) { candidates ->
+            if (candidates.isEmpty()) {
+                EmptyState(
+                    title = "Sin candidatos",
+                    description = "Cuando algún Developer postule, aparecerá aquí.",
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(candidates, key = { it.application.id }) { candidate ->
+                        CandidateRow(
+                            candidate = candidate,
+                            onOpen = {
+                                // Reflejo optimista del UPDATE → `read` que disparará el detalle.
+                                viewModel.markLocallyAsRead(candidate)
+                                onOpenCandidate(candidate)
+                            },
+                            onStatusChange = { viewModel.changeStatus(candidate, it) },
+                        )
+                    }
                 }
             }
         }

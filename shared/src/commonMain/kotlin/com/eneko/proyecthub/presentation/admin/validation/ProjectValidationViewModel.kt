@@ -8,6 +8,7 @@ import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.domain.model.ProjectStatus
 import com.eneko.proyecthub.domain.usecase.admin.GetPendingProjectsUseCase
 import com.eneko.proyecthub.domain.usecase.admin.ValidateProjectUseCase
+import com.eneko.proyecthub.presentation.common.launchRefresh
 import com.eneko.proyecthub.presentation.common.launchUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,9 +23,14 @@ class ProjectValidationViewModel(
     private val _state = MutableStateFlow<UiState<List<Project>>>(UiState.Loading)
     val state: StateFlow<UiState<List<Project>>> = _state.asStateFlow()
 
-    init { refresh() }
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    fun refresh() { viewModelScope.launchUiState(_state) { getPending() } }
+    init { viewModelScope.launchUiState(_state) { getPending() } }
+
+    fun refresh() {
+        viewModelScope.launchRefresh(_state, _isRefreshing) { getPending() }
+    }
     fun approve(project: Project) = decide(project, ProjectStatus.VALIDATED)
     fun reject(project: Project) = decide(project, ProjectStatus.REJECTED)
 

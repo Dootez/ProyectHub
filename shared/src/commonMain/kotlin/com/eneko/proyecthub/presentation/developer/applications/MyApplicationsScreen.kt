@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eneko.proyecthub.presentation.common.EmptyState
+import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
 import com.eneko.proyecthub.presentation.common.StatusBadge
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 
 @Composable
 fun MyApplicationsScreen(viewModel: MyApplicationsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    PullToRefreshContainer(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
     UiStateContainer(state) { items ->
         if (items.isEmpty()) {
             EmptyState(
@@ -57,5 +60,6 @@ fun MyApplicationsScreen(viewModel: MyApplicationsViewModel) {
                 }
             }
         }
+    }
     }
 }

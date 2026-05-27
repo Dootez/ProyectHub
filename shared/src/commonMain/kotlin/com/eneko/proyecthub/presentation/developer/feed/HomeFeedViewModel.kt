@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.eneko.proyecthub.core.result.UiState
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.domain.usecase.developer.GetValidatedProjectsUseCase
+import com.eneko.proyecthub.presentation.common.launchRefresh
 import com.eneko.proyecthub.presentation.common.launchUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,20 +24,36 @@ class HomeFeedViewModel(
     private val _state = MutableStateFlow<UiState<List<Project>>>(UiState.Loading)
     val state: StateFlow<UiState<List<Project>>> = _state.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private val _filters = MutableStateFlow(FeedFilters())
     val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
 
-    init { reload() }
+    init { initialLoad() }
 
     fun updateFilters(newFilters: FeedFilters) {
         _filters.value = newFilters
-        reload()
+        // Cambio de filtros = consulta distinta, pinta Loading para que se
+        // note que el feed se está re-construyendo.
+        initialLoad()
     }
 
-    private fun reload() {
+    /** Pull-to-refresh: no transiciona a Loading; el indicador de PTR comunica el progreso. */
+    fun refresh() {
+        viewModelScope.launchRefresh(_state, _isRefreshing) { fetch() }
+    }
+
+    private fun initialLoad() {
+        viewModelScope.launchUiState(_state) { fetch() }
+    }
+
+    private suspend fun fetch(): List<Project> {
         val f = _filters.value
-        viewModelScope.launchUiState(_state) {
-            getProjects(skills = f.skills, experienceLevel = f.experienceLevel, minBudget = f.minBudget)
-        }
+        return getProjects(
+            skills = f.skills,
+            experienceLevel = f.experienceLevel,
+            minBudget = f.minBudget,
+        )
     }
 }

@@ -8,6 +8,7 @@ import com.eneko.proyecthub.domain.model.ApplicationStatus
 import com.eneko.proyecthub.domain.usecase.company.Candidate
 import com.eneko.proyecthub.domain.usecase.company.GetCandidatesUseCase
 import com.eneko.proyecthub.domain.usecase.company.UpdateApplicationStatusUseCase
+import com.eneko.proyecthub.presentation.common.launchRefresh
 import com.eneko.proyecthub.presentation.common.launchUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,9 +24,14 @@ class CandidatesViewModel(
     private val _state = MutableStateFlow<UiState<List<Candidate>>>(UiState.Loading)
     val state: StateFlow<UiState<List<Candidate>>> = _state.asStateFlow()
 
-    init { refresh() }
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    fun refresh() { viewModelScope.launchUiState(_state) { getCandidates(projectId) } }
+    init { viewModelScope.launchUiState(_state) { getCandidates(projectId) } }
+
+    fun refresh() {
+        viewModelScope.launchRefresh(_state, _isRefreshing) { getCandidates(projectId) }
+    }
 
     fun changeStatus(candidate: Candidate, target: ApplicationStatus) {
         val current = (_state.value as? UiState.Success)?.data ?: return
