@@ -3,7 +3,9 @@ package com.eneko.proyecthub.presentation.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.tab.CurrentTab
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
@@ -59,10 +62,16 @@ internal data object RoleHomeScreen : Screen {
                                 onClick = { tabNav.current = tab },
                                 label = { Text(tab.options.title) },
                                 icon = {
-                                    // Sin iconos por ahora (artefacto material-icons
-                                    // no disponible en CMP 1.11). Se añadirá cuando
-                                    // integremos un pack KMP-friendly.
-                                    Text(tab.options.title.take(1))
+                                    val painter = tab.options.icon
+                                    if (painter != null) {
+                                        Icon(
+                                            painter = painter,
+                                            contentDescription = tab.options.title,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    } else {
+                                        Text(tab.options.title.take(1))
+                                    }
                                 },
                             )
                         }

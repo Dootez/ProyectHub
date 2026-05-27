@@ -2,6 +2,7 @@ package com.eneko.proyecthub.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import com.eneko.proyecthub.presentation.admin.dashboard.AdminDashboardScreen
@@ -14,7 +15,11 @@ import com.eneko.proyecthub.presentation.admin.validation.ProjectValidationViewM
 internal object AdminDashboardTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 0u, title = "Dashboard")
+        get() = TabOptions(
+            index = 0u,
+            title = "Dashboard",
+            icon = rememberVectorPainter(TabIcons.Dashboard),
+        )
 
     @Composable
     override fun Content() {
@@ -27,7 +32,11 @@ internal object AdminDashboardTab : Tab {
 internal object AdminValidationTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 1u, title = "Validar")
+        get() = TabOptions(
+            index = 1u,
+            title = "Validar",
+            icon = rememberVectorPainter(TabIcons.Validate),
+        )
 
     @Composable
     override fun Content() {
@@ -42,7 +51,11 @@ internal object AdminValidationTab : Tab {
 internal object AdminUsersTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 2u, title = "Usuarios")
+        get() = TabOptions(
+            index = 2u,
+            title = "Usuarios",
+            icon = rememberVectorPainter(TabIcons.Users),
+        )
 
     @Composable
     override fun Content() {

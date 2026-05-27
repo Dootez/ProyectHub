@@ -56,6 +56,7 @@ kotlin {
             implementation(libs.voyager.navigator)
             implementation(libs.voyager.tabNavigator)
             implementation(libs.voyager.transitions)
+            implementation(libs.composeIcons.feather)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

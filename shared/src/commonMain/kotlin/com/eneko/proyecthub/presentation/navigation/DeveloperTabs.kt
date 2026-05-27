@@ -2,6 +2,7 @@ package com.eneko.proyecthub.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import cafe.adriel.voyager.navigator.CurrentScreen
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
@@ -15,12 +16,14 @@ import com.eneko.proyecthub.presentation.developer.profile.DeveloperProfileViewM
 internal object DeveloperFeedTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 0u, title = "Feed")
+        get() = TabOptions(
+            index = 0u,
+            title = "Feed",
+            icon = rememberVectorPainter(TabIcons.Feed),
+        )
 
     @Composable
     override fun Content() {
-        // `Navigator` anidado: drill-down Feed → ProjectDetail dentro del tab.
-        // El back stack es propio del tab; cambiar de pestaña no lo borra.
         Navigator(FeedRoute) { CurrentScreen() }
     }
 }
@@ -28,7 +31,11 @@ internal object DeveloperFeedTab : Tab {
 internal object DeveloperApplicationsTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 1u, title = "Postulaciones")
+        get() = TabOptions(
+            index = 1u,
+            title = "Postulaciones",
+            icon = rememberVectorPainter(TabIcons.Applications),
+        )
 
     @Composable
     override fun Content() {
@@ -47,7 +54,11 @@ internal object DeveloperApplicationsTab : Tab {
 internal object DeveloperProfileTab : Tab {
     override val options: TabOptions
         @Composable
-        get() = TabOptions(index = 2u, title = "Perfil")
+        get() = TabOptions(
+            index = 2u,
+            title = "Perfil",
+            icon = rememberVectorPainter(TabIcons.Profile),
+        )
 
     @Composable
     override fun Content() {
