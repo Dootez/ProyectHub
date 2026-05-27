@@ -51,10 +51,14 @@ fun MyProjectsScreen(
                     description = "Crea tu primera oferta desde la pestaña Publicar.",
                 )
             } else {
+                val hasPending = projects.any { it.status == ProjectStatus.PENDING }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (hasPending) {
+                        item(key = "pending-banner") { PendingValidationBanner() }
+                    }
                     items(projects, key = { it.id }) { project ->
                         ProjectListItem(project = project, onClick = { onProjectClick(project) })
                     }
@@ -89,6 +93,39 @@ private fun ProjectListItem(project: Project, onClick: () -> Unit) {
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Aviso informativo cuando hay ofertas en estado `pending`. Explica
+ * explícitamente que no son visibles para los developers hasta que un
+ * administrador las apruebe — la causa #1 de confusión en el primer
+ * uso de la app por parte de una empresa.
+ */
+@Composable
+private fun PendingValidationBanner() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = "Tus ofertas pendientes aún no son visibles",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(
+                text = "Las ofertas con el chip naranja 'Pendiente de validar' esperan " +
+                    "a que un administrador las apruebe. Hasta entonces no aparecen en " +
+                    "el feed de los developers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }
