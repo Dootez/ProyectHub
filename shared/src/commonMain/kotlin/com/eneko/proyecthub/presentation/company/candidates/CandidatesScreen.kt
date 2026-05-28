@@ -14,9 +14,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +43,14 @@ import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.company.candidate.CandidateDetailRoute
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 
+/**
+ * Pantalla de lista de candidatos de un proyecto.
+ *
+ * Errores de carga ([UiState.Error]) se muestran centrados en pantalla.
+ * Errores puntuales de cambio de estado ([CandidatesViewModel.statusError])
+ * se muestran como [Snackbar] para que la lista permanezca visible y la
+ * empresa pueda reintentar sin recargar.
+ */
 @Composable
 fun CandidatesScreen(
     viewModel: CandidatesViewModel,
@@ -45,28 +58,47 @@ fun CandidatesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    PullToRefreshContainer(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
-        UiStateContainer(state) { candidates ->
-            if (candidates.isEmpty()) {
-                EmptyState(
-                    title = "Sin candidatos",
-                    description = "Cuando algún Developer postule, aparecerá aquí.",
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(candidates, key = { it.application.id }) { candidate ->
-                        CandidateRow(
-                            candidate = candidate,
-                            onOpen = {
-                                // Reflejo optimista del UPDATE → `read` que disparará el detalle.
-                                viewModel.markLocallyAsRead(candidate)
-                                onOpenCandidate(candidate)
-                            },
-                            onStatusChange = { viewModel.changeStatus(candidate, it) },
-                        )
+    val statusError by viewModel.statusError.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Muestra el error de cambio de estado como Snackbar y luego lo descarta.
+    LaunchedEffect(statusError) {
+        statusError?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.dismissStatusError()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        PullToRefreshContainer(
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            UiStateContainer(state) { candidates ->
+                if (candidates.isEmpty()) {
+                    EmptyState(
+                        title = "Sin candidatos",
+                        description = "Cuando algún Developer postule, aparecerá aquí.",
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(candidates, key = { it.application.id }) { candidate ->
+                            CandidateRow(
+                                candidate = candidate,
+                                onOpen = {
+                                    viewModel.markLocallyAsRead(candidate)
+                                    onOpenCandidate(candidate)
+                                },
+                                onStatusChange = { viewModel.changeStatus(candidate, it) },
+                            )
+                        }
                     }
                 }
             }
@@ -134,8 +166,9 @@ data class CandidatesRoute(val projectId: Long) : Screen {
         }
         CandidatesScreen(
             viewModel = vm,
+            // markLocallyAsRead ya se llama dentro de CandidatesScreen antes de
+            // invocar este callback — no duplicar la llamada aquí.
             onOpenCandidate = { candidate ->
-                vm.markLocallyAsRead(candidate)
                 navigator.push(
                     CandidateDetailRoute(
                         developerId = candidate.application.developerId,

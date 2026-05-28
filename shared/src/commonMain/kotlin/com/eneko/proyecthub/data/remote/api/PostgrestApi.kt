@@ -64,21 +64,38 @@ internal abstract class PostgrestApi(
         header("Accept", PostgrestAccept.SINGLE_OBJECT)
     }.body()
 
-    /** INSERT devolviendo la fila ya escrita. */
+    /**
+     * INSERT devolviendo la fila ya escrita.
+     *
+     * `Prefer: return=representation` le pide a PostgREST que devuelva la fila
+     * insertada. `Accept: application/vnd.pgrst.object+json` hace que la
+     * devuelva como objeto JSON único (no array).
+     *
+     * ⚠️ `params=single-object` es un hint EXCLUSIVO de llamadas RPC `/rpc/...`.
+     * No se incluye aquí: en operaciones de tabla PostgREST lo ignoraría en el
+     * mejor caso, y en versiones más estrictas podría devolver un 400.
+     */
     protected suspend inline fun <reified R> insertOne(payload: Any): R =
         client.post(tableUrl) {
-            header("Prefer", "${PostgrestPrefer.RETURN_REPRESENTATION},${PostgrestPrefer.SINGLE_OBJECT}")
+            header("Prefer", PostgrestPrefer.RETURN_REPRESENTATION)
             header("Accept", PostgrestAccept.SINGLE_OBJECT)
             setBody(payload)
         }.body()
 
-    /** PATCH con filtros y body parcial. Devuelve la fila resultante. */
+    /**
+     * PATCH con filtros y body parcial. Devuelve la fila resultante.
+     *
+     * Mismo razonamiento que [insertOne]: solo `return=representation` en Prefer
+     * y `Accept: application/vnd.pgrst.object+json` para recibir un objeto único.
+     * Si el filtro + RLS no afectan ninguna fila, PostgREST responde 406 y
+     * [runCatchingDomain] lo traduce a [DomainException.NotFound].
+     */
     protected suspend inline fun <reified R> updateOne(
         filters: List<Pair<String, String>>,
         payload: Any,
     ): R = client.patch(tableUrl) {
         filters.forEach { (k, v) -> parameter(k, v) }
-        header("Prefer", "${PostgrestPrefer.RETURN_REPRESENTATION},${PostgrestPrefer.SINGLE_OBJECT}")
+        header("Prefer", PostgrestPrefer.RETURN_REPRESENTATION)
         header("Accept", PostgrestAccept.SINGLE_OBJECT)
         setBody(payload)
     }.body()

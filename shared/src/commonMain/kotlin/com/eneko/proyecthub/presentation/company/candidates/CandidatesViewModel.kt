@@ -27,16 +27,34 @@ class CandidatesViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    /**
+     * Error puntual de un cambio de estado. Se expone separado de [state] para
+     * que un fallo en [changeStatus] NO borre la lista de candidatos de pantalla:
+     * la UI muestra el error como Snackbar y la lista permanece visible.
+     */
+    private val _statusError = MutableStateFlow<String?>(null)
+    val statusError: StateFlow<String?> = _statusError.asStateFlow()
+
     init { viewModelScope.launchUiState(_state) { getCandidates(projectId) } }
 
     fun refresh() {
         viewModelScope.launchRefresh(_state, _isRefreshing) { getCandidates(projectId) }
     }
 
+    /**
+     * Aplica un cambio de estado optimista y lo sincroniza con el backend.
+     *
+     * Si la llamada falla:
+     *  - El cambio optimista se revierte (la lista vuelve al estado previo).
+     *  - El error se comunica vía [statusError] como evento puntual (Snackbar).
+     *  - [state] NO pasa a [UiState.Error]: la lista permanece visible y la
+     *    empresa puede reintentar sin tener que recargar la pantalla.
+     */
     fun changeStatus(candidate: Candidate, target: ApplicationStatus) {
-        val current = (_state.value as? UiState.Success)?.data ?: return
+        val previous = (_state.value as? UiState.Success)?.data ?: return
+        // Actualización optimista inmediata.
         _state.value = UiState.Success(
-            current.map {
+            previous.map {
                 if (it.application.id == candidate.application.id) {
                     it.copy(application = it.application.copy(status = target))
                 } else it
@@ -46,16 +64,22 @@ class CandidatesViewModel(
             try {
                 updateStatus(candidate.application.id, target)
             } catch (e: DomainException) {
-                _state.value = UiState.Success(current)
-                _state.value = UiState.Error(e.message ?: "Error desconocido.")
+                // Revertir la actualización optimista y notificar sin ocultar la lista.
+                _state.value = UiState.Success(previous)
+                _statusError.value = e.message ?: "No se pudo actualizar el estado."
             }
         }
+    }
+
+    /** Descarta el error de cambio de estado (llamar tras mostrarlo en la UI). */
+    fun dismissStatusError() {
+        _statusError.value = null
     }
 
     /**
      * Reflejo local de la transición `unread → read` que realiza
      * [com.eneko.proyecthub.domain.usecase.company.ViewCandidateProfileUseCase]
-     * al abrir el CV. Llamarlo justo antes de navegar al detalle.
+     * al abrir el CV. Solo tiene efecto si el estado actual es [ApplicationStatus.UNREAD].
      */
     fun markLocallyAsRead(candidate: Candidate) {
         val current = (_state.value as? UiState.Success)?.data ?: return
