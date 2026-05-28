@@ -69,8 +69,12 @@ class AppGraph(
     private val authApi = AuthApi(httpClient, config)
 
     // Repositorios
-    val authRepository: AuthRepository = AuthRepositoryImpl(authApi, sessionStore, nowEpochSeconds)
+    // profileRepository se declara primero: AuthRepositoryImpl lo usa para
+    // resolver el rol real desde `profiles` inmediatamente tras el login,
+    // cubriendo usuarios cuyo JWT no contiene user_metadata.role (ej. admin
+    // creado manualmente desde el dashboard de Supabase).
     val profileRepository: ProfileRepository = ProfileRepositoryImpl(httpClient, config)
+    val authRepository: AuthRepository = AuthRepositoryImpl(authApi, sessionStore, nowEpochSeconds, profileRepository)
     val developerRepository: DeveloperRepository = DeveloperRepositoryImpl(httpClient, config)
     val companyRepository: CompanyRepository = CompanyRepositoryImpl(httpClient, config)
     val projectRepository: ProjectRepository = ProjectRepositoryImpl(httpClient, config)

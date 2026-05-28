@@ -8,6 +8,7 @@ import com.eneko.proyecthub.data.remote.session.SessionStore
 import com.eneko.proyecthub.domain.model.Session
 import com.eneko.proyecthub.domain.model.UserRole
 import com.eneko.proyecthub.domain.repository.AuthRepository
+import com.eneko.proyecthub.domain.repository.ProfileRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ internal class AuthRepositoryImpl(
     private val api: AuthApi,
     private val sessionStore: SessionStore,
     private val nowEpochSeconds: () -> Long,
+    private val profileRepository: ProfileRepository,
 ) : AuthRepository {
 
     override val session: StateFlow<Session?> = sessionStore.session
@@ -37,8 +39,19 @@ internal class AuthRepositoryImpl(
                     "Credenciales válidas pero el servidor no devolvió tokens. " +
                         "Si tu cuenta requiere confirmación por email, confírmala antes de iniciar sesión."
                 )
+            // Activar el token antes de consultar profiles para que la petición
+            // siguiente ya vaya autenticada.
             sessionStore.update(mapped)
-            mapped
+            // El rol del JWT proviene de user_metadata, que solo existe si se
+            // pasó explícitamente en el signup. Usuarios creados desde el
+            // dashboard de Supabase (ej. admin) no tienen ese campo → el JWT
+            // caería en el fallback DEVELOPER. Leemos el rol real de `profiles`,
+            // que es la fuente de verdad, y corregimos la sesión en memoria y en
+            // disco antes de devolverla.
+            val realRole = profileRepository.getById(mapped.userId).role
+            val corrected = mapped.copy(role = realRole)
+            sessionStore.update(corrected)
+            corrected
         }
     }
 
@@ -56,8 +69,12 @@ internal class AuthRepositoryImpl(
                     "Cuenta creada. Te hemos enviado un email para confirmar tu " +
                         "dirección — confírmalo y vuelve para iniciar sesión."
                 )
+            // Mismo patrón que signIn: corregir el rol desde profiles.
             sessionStore.update(mapped)
-            mapped
+            val realRole = profileRepository.getById(mapped.userId).role
+            val corrected = mapped.copy(role = realRole)
+            sessionStore.update(corrected)
+            corrected
         }
     }
 
