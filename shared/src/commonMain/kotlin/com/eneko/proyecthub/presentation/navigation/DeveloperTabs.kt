@@ -1,12 +1,14 @@
 package com.eneko.proyecthub.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import cafe.adriel.voyager.navigator.CurrentScreen
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
+import cafe.adriel.voyager.transitions.SlideTransition
 import com.eneko.proyecthub.presentation.developer.applications.MyApplicationsScreen
 import com.eneko.proyecthub.presentation.developer.applications.MyApplicationsViewModel
 import com.eneko.proyecthub.presentation.developer.feed.FeedRoute
@@ -24,7 +26,24 @@ internal object DeveloperFeedTab : Tab {
 
     @Composable
     override fun Content() {
-        Navigator(FeedRoute) { CurrentScreen() }
+        val navController = LocalNavigationController.current
+
+        Navigator(FeedRoute) { navigator ->
+            // Sincroniza el estado del Navigator interno con el TopAppBar global.
+            SideEffect {
+                navController.canGoBack = navigator.canPop
+                navController.goBack = { navigator.pop() }
+            }
+            // Al destruir el tab (cambio de tab), limpiamos el estado.
+            DisposableEffect(Unit) {
+                onDispose {
+                    navController.canGoBack = false
+                    navController.screenTitle = ""
+                    navController.goBack = {}
+                }
+            }
+            SlideTransition(navigator)
+        }
     }
 }
 

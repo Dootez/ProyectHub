@@ -11,16 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import com.eneko.proyecthub.presentation.common.StatusBadge
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.company.candidate.CandidateDetailRoute
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
+import com.eneko.proyecthub.presentation.navigation.LocalNavigationController
 
 /**
  * Pantalla de lista de candidatos de un proyecto.
@@ -83,6 +85,7 @@ fun CandidatesScreen(
                     EmptyState(
                         title = "Sin candidatos",
                         description = "Cuando algún Developer postule, aparecerá aquí.",
+                        icon = "👤",
                     )
                 } else {
                     LazyColumn(
@@ -113,14 +116,34 @@ private fun CandidateRow(
     onStatusChange: (ApplicationStatus) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    val isUnread = candidate.application.status == ApplicationStatus.UNREAD
+    // Las tarjetas no leídas se destacan con el color primario del contenedor
+    // para que la empresa distinga de un vistazo las postulaciones nuevas.
+    val cardColors = if (isUnread) {
+        CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        )
+    } else {
+        CardDefaults.cardColors()
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        colors = cardColors,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(candidate.developer.fullName, style = MaterialTheme.typography.titleSmall)
-                Text(candidate.developer.contactEmail, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = candidate.developer.fullName,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = candidate.developer.contactEmail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             StatusBadge(candidate.application.status)
             Box {
@@ -157,6 +180,14 @@ data class CandidatesRoute(val projectId: Long) : Screen {
     override fun Content() {
         val graph = LocalAppGraph.current
         val navigator = LocalNavigator.currentOrThrow
+        val navController = LocalNavigationController.current
+
+        // Registra el título de esta pantalla en el TopAppBar global.
+        DisposableEffect(Unit) {
+            navController.screenTitle = "Candidatos"
+            onDispose { navController.screenTitle = "" }
+        }
+
         val vm = remember(graph, projectId) {
             CandidatesViewModel(
                 projectId = projectId,

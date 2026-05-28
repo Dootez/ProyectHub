@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,27 +18,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.core.screen.ScreenKey
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.DeveloperProfile
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
+import com.eneko.proyecthub.presentation.navigation.LocalNavigationController
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Pantalla con el CV del candidato. No tiene TopAppBar propio: el título
+ * "CV del candidato" y el botón de volver los gestiona el Scaffold global
+ * de [com.eneko.proyecthub.presentation.navigation.RoleHomeScreen] a través
+ * de [LocalNavigationController].
+ */
 @Composable
-fun CandidateDetailScreen(viewModel: CandidateDetailViewModel, onBack: () -> Unit) {
+fun CandidateDetailScreen(viewModel: CandidateDetailViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("CV del candidato") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Volver") } },
-            )
-        },
-    ) { padding ->
-    UiStateContainer(state, Modifier.padding(padding)) { dev ->
+    UiStateContainer(state) { dev ->
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(dev.fullName, style = MaterialTheme.typography.headlineSmall)
@@ -50,7 +46,6 @@ fun CandidateDetailScreen(viewModel: CandidateDetailViewModel, onBack: () -> Uni
 
             CvSection(dev)
         }
-    }
     }
 }
 
@@ -69,7 +64,14 @@ data class CandidateDetailRoute(
     @Composable
     override fun Content() {
         val graph = LocalAppGraph.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navController = LocalNavigationController.current
+
+        // Registra el título de esta pantalla en el TopAppBar global.
+        DisposableEffect(Unit) {
+            navController.screenTitle = "CV del candidato"
+            onDispose { navController.screenTitle = "" }
+        }
+
         val vm = remember(graph, developerId, projectId) {
             CandidateDetailViewModel(
                 developerId = developerId,
@@ -77,7 +79,7 @@ data class CandidateDetailRoute(
                 viewCandidateProfile = graph.viewCandidateProfile,
             )
         }
-        CandidateDetailScreen(viewModel = vm, onBack = { navigator.pop() })
+        CandidateDetailScreen(viewModel = vm)
     }
 }
 

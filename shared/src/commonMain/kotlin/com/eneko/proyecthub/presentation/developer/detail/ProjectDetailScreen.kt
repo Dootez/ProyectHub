@@ -9,15 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,44 +26,37 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.core.screen.ScreenKey
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.core.result.UiState
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.presentation.common.BudgetTag
 import com.eneko.proyecthub.presentation.common.UiStateContainer
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
+import com.eneko.proyecthub.presentation.navigation.LocalNavigationController
 import com.eneko.proyecthub.presentation.navigation.LocalSession
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Pantalla de detalle de una oferta. No tiene TopAppBar propio: el título
+ * "Detalle de oferta" y el botón de volver los gestiona el Scaffold global
+ * de [com.eneko.proyecthub.presentation.navigation.RoleHomeScreen] a través
+ * de [LocalNavigationController].
+ *
+ * El SnackbarHost sí permanece aquí: la confirmación de postulación es un
+ * evento específico de esta pantalla y no compite con el TopAppBar global.
+ */
 @Composable
-fun ProjectDetailScreen(
-    viewModel: ProjectDetailViewModel,
-    onBack: () -> Unit,
-) {
+fun ProjectDetailScreen(viewModel: ProjectDetailViewModel) {
     val projectState by viewModel.project.collectAsStateWithLifecycle()
     val applyState by viewModel.applyState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
 
     // Cuando applyState llega a Success, dispara el Snackbar una vez.
-    // Re-key por la propia referencia de applyState para no repetirlo.
     LaunchedEffect(applyState) {
         if (applyState is UiState.Success<*>) {
-            snackbarHost.showSnackbar(
-                "✅ Postulación enviada. La empresa la verá en su panel."
-            )
+            snackbarHost.showSnackbar("✅ Postulación enviada. La empresa la verá en su panel.")
         }
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Detalle de oferta") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Volver") }
-                },
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         UiStateContainer(projectState, Modifier.padding(padding)) { project ->
@@ -112,9 +103,7 @@ private fun ApplyBlock(state: UiState<*>?, onApply: () -> Unit) {
     when (state) {
         is UiState.Success<*> -> {
             // El feedback de éxito sale por el Snackbar (ver ProjectDetailScreen).
-            // El botón queda deshabilitado para evitar dobles postulaciones —
-            // el constraint `unique_developer_project_application` también lo
-            // rechazaría en BBDD, pero esto da feedback inmediato.
+            // El botón queda deshabilitado para evitar dobles postulaciones.
             Button(
                 onClick = onApply,
                 enabled = false,
@@ -153,7 +142,14 @@ data class ProjectDetailRoute(val projectId: Long) : Screen {
     override fun Content() {
         val graph = LocalAppGraph.current
         val session = LocalSession.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navController = LocalNavigationController.current
+
+        // Registra el título de esta pantalla en el TopAppBar global.
+        DisposableEffect(Unit) {
+            navController.screenTitle = "Detalle de oferta"
+            onDispose { navController.screenTitle = "" }
+        }
+
         val vm = remember(projectId, session.userId) {
             ProjectDetailViewModel(
                 projectId = projectId,
@@ -162,6 +158,6 @@ data class ProjectDetailRoute(val projectId: Long) : Screen {
                 apply = graph.applyToProject,
             )
         }
-        ProjectDetailScreen(viewModel = vm, onBack = { navigator.pop() })
+        ProjectDetailScreen(viewModel = vm)
     }
 }

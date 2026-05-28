@@ -11,29 +11,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
- * Empty State reutilizable (sin pendientes, sin candidatos, sin postulaciones…).
+ * Estado vacío reutilizable (sin candidatos, sin postulaciones, sin proyectos…).
  *
- * Sin Icon Composable a propósito: el artefacto `androidx.compose.material.icons`
- * no está publicado para Compose Multiplatform 1.11.0. Cuando integremos un
- * pack de iconos (compose-icons community o material-icons-extended por target),
- * añadimos el visual encima del título.
+ * Muestra un emoji grande como representación visual, el título y una descripción
+ * de ayuda. El [icon] es un String de un solo emoji para compatibilidad
+ * multiplataforma sin dependencias extra de iconos.
  */
 @Composable
 fun EmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    icon: String = "📭",
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier.fillMaxSize().padding(40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
+            text = icon,
+            fontSize = 56.sp,
+            modifier = Modifier.padding(bottom = 20.dp),
+        )
+        Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(

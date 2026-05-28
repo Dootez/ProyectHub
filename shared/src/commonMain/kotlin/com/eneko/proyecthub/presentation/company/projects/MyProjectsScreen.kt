@@ -49,6 +49,7 @@ fun MyProjectsScreen(
                 EmptyState(
                     title = "Sin ofertas publicadas",
                     description = "Crea tu primera oferta desde la pestaña Publicar.",
+                    icon = "📋",
                 )
             } else {
                 val hasPending = projects.any { it.status == ProjectStatus.PENDING }
