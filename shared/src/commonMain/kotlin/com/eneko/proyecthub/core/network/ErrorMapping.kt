@@ -70,14 +70,73 @@ private data class PostgrestErrorBody(
 internal suspend fun HttpResponse.toDomainException(resource: String): DomainException {
     val rawBody = runCatching { bodyAsText() }.getOrDefault("")
     val parsed = runCatching { errorJson.decodeFromString<PostgrestErrorBody>(rawBody) }.getOrNull()
-    val detail = parsed?.message ?: rawBody.ifBlank { "Error ${status.value}." }
+
+    // Mapear códigos de error de PostgreSQL a mensajes legibles por el usuario.
+    // Los códigos vienen en el campo "code" del body JSON de PostgREST.
+    val friendlyMessage = friendlyMessageFor(parsed, resource)
+
     return when (status) {
-        HttpStatusCode.Unauthorized -> DomainException.Authentication(detail)
-        HttpStatusCode.Forbidden -> DomainException.Authentication(detail)
-        HttpStatusCode.NotFound, HttpStatusCode.NotAcceptable ->
-            DomainException.NotFound(resource)
-        HttpStatusCode.Conflict -> DomainException.Conflict(detail)
-        HttpStatusCode.UnprocessableEntity -> DomainException.Validation(detail)
-        else -> DomainException.Conflict(detail)
+        HttpStatusCode.Unauthorized,
+        HttpStatusCode.Forbidden -> DomainException.Authentication(friendlyMessage)
+        HttpStatusCode.NotFound,
+        HttpStatusCode.NotAcceptable -> DomainException.NotFound(resource)
+        HttpStatusCode.Conflict,
+        HttpStatusCode.UnprocessableEntity -> DomainException.Conflict(friendlyMessage)
+        else -> DomainException.Conflict(friendlyMessage)
+    }
+}
+
+/**
+ * Convierte el error body de PostgREST en un mensaje legible para el usuario.
+ *
+ * Los códigos relevantes de PostgreSQL:
+ *  - `23505` unique_violation  → duplicado (ej. postulación repetida).
+ *  - `23503` foreign_key       → recurso referenciado no existe.
+ *  - `42501` insufficient_priv → RLS / sin permiso de acceso.
+ *  - `PGRST` prefix            → errores propios de PostgREST.
+ */
+private fun friendlyMessageFor(error: PostgrestErrorBody?, resource: String): String {
+    return when (error?.code) {
+        "23505" -> friendlyUniqueViolation(error.message, resource)
+        "23503" -> "El recurso al que intentas acceder ya no está disponible."
+        "42501" -> "No tienes permiso para realizar esta acción."
+        "PGRST116" -> "No se encontró $resource."  // single() sin filas
+        else -> {
+            // Fallback: si el mensaje técnico existe, ocultarlo y dar un genérico.
+            val rawMsg = error?.message ?: ""
+            if (rawMsg.isBlank() || rawMsg.looksLikeTechnical()) {
+                "No se pudo completar la operación. Inténtalo de nuevo."
+            } else {
+                rawMsg
+            }
+        }
+    }
+}
+
+/**
+ * Detecta si una cadena parece un mensaje técnico de base de datos que no
+ * debería mostrarse directamente al usuario.
+ */
+private fun String.looksLikeTechnical(): Boolean =
+    contains("constraint", ignoreCase = true) ||
+        contains("violates", ignoreCase = true) ||
+        contains("duplicate key", ignoreCase = true) ||
+        contains("syntax error", ignoreCase = true) ||
+        contains("relation \"", ignoreCase = true) ||
+        contains("column \"", ignoreCase = true)
+
+/**
+ * Traduce un error `23505` (unique_violation) a un mensaje contextual.
+ * Si el nombre del constraint da pistas sobre el recurso, usarlo.
+ */
+private fun friendlyUniqueViolation(rawMessage: String?, resource: String): String {
+    val msg = rawMessage?.lowercase() ?: ""
+    return when {
+        msg.contains("application") || resource.contains("postulación") ->
+            "Ya te has postulado a esta oferta. No puedes enviar dos candidaturas al mismo proyecto."
+        msg.contains("profile") || msg.contains("user") ->
+            "Ya existe una cuenta con esos datos."
+        else ->
+            "Ya existe un registro con esos datos. No se pueden duplicar."
     }
 }

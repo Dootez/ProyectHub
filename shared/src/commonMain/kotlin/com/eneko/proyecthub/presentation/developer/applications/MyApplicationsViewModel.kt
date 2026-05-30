@@ -73,11 +73,13 @@ class MyApplicationsViewModel(
         _statusFilter.value = status
     }
 
-    /** Muestra u oculta la vista de archivados. Carga el listado al activarla. */
+    /** Muestra u oculta la vista de archivados. Siempre recarga al activarla. */
     fun toggleShowArchived() {
         val next = !_showArchived.value
         _showArchived.value = next
-        if (next && _archivedState.value is UiState.Loading) {
+        if (next) {
+            // Recarga siempre al abrir la vista de archivados para que las
+            // postulaciones recién archivadas aparezcan inmediatamente.
             viewModelScope.launchUiState(_archivedState) { getArchivedApplications(developerId) }
         }
     }
@@ -93,7 +95,9 @@ class MyApplicationsViewModel(
         viewModelScope.launch {
             try {
                 archiveApplication(item.application.id, archived = true)
-                // Si los archivados están visibles, recargamos para incluir la recién archivada.
+                // Invalidar la caché de archivados para que la vista de archivados
+                // muestre la postulación recién movida la próxima vez que se abra.
+                _archivedState.value = UiState.Loading
                 if (_showArchived.value) {
                     viewModelScope.launchUiState(_archivedState) {
                         getArchivedApplications(developerId)
