@@ -94,10 +94,19 @@ internal class ApplicationRepositoryImpl(
             }
         }
 
+    /**
+     * Archiva o desarchiva una postulación.
+     *
+     * Usa [updateOne] en lugar de [updateNoReturn] de forma deliberada: con
+     * `Prefer: return=minimal`, PostgREST devuelve 204 incluso cuando 0 filas
+     * han sido modificadas (por ejemplo, si RLS bloquea el UPDATE sin lanzar
+     * error). [updateOne] con `Accept: application/vnd.pgrst.object+json` lanza
+     * 406 si ninguna fila coincide, lo que propaga el fallo correctamente.
+     */
     override suspend fun setArchived(applicationId: Long, archived: Boolean) {
         withContext(Dispatchers.IO) {
             runCatchingDomain("el archivo de la postulación") {
-                updateNoReturn(
+                updateOne<ApplicationDto>(
                     filters = listOf("id" to "eq.$applicationId"),
                     payload = ApplicationArchiveDto(archived),
                 )

@@ -2,6 +2,7 @@ package com.eneko.proyecthub.presentation.developer.applications
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.eneko.proyecthub.core.result.DomainException
 import com.eneko.proyecthub.core.result.UiState
 import com.eneko.proyecthub.domain.model.ApplicationStatus
 import com.eneko.proyecthub.domain.usecase.developer.ArchiveApplicationUseCase
@@ -103,8 +104,14 @@ class MyApplicationsViewModel(
                         getArchivedApplications(developerId)
                     }
                 }
+            } catch (e: DomainException.NotFound) {
+                // 406 de PostgREST: el UPDATE no afectó ninguna fila. Normalmente
+                // indica que la política RLS no permite al developer actualizar
+                // sus propias postulaciones. Ver SQL requerido en el README.
+                _state.value = UiState.Success(current)
+                _archiveError.value = "No tienes permiso para archivar esta postulación. " +
+                    "Contacta al administrador si el problema persiste."
             } catch (e: Exception) {
-                // Revertir si falla
                 _state.value = UiState.Success(current)
                 _archiveError.value = "No se pudo archivar la postulación."
             }
@@ -122,6 +129,9 @@ class MyApplicationsViewModel(
                 archiveApplication(item.application.id, archived = false)
                 // Recargar lista activa para incluir la restaurada
                 viewModelScope.launchUiState(_state) { getApplications(developerId) }
+            } catch (e: DomainException.NotFound) {
+                _archivedState.value = UiState.Success(current)
+                _archiveError.value = "No tienes permiso para restaurar esta postulación."
             } catch (e: Exception) {
                 _archivedState.value = UiState.Success(current)
                 _archiveError.value = "No se pudo restaurar la postulación."
