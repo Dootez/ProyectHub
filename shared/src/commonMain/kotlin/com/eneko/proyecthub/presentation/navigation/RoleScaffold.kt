@@ -30,8 +30,12 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import com.eneko.proyecthub.domain.model.UserRole
+import com.eneko.proyecthub.presentation.theme.LocalDarkTheme
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
+import compose.icons.feathericons.LogOut
+import compose.icons.feathericons.Moon
+import compose.icons.feathericons.Sun
 import kotlinx.coroutines.launch
 
 /**
@@ -81,8 +85,24 @@ internal data object RoleHomeScreen : Screen {
                                 }
                             },
                             actions = {
-                                TextButton(onClick = { showLogoutConfirm = true }) {
-                                    Text("Salir")
+                                // Botón de alternar tema claro/oscuro
+                                val (isDark, toggleDark) = LocalDarkTheme.current
+                                IconButton(onClick = toggleDark) {
+                                    Icon(
+                                        painter = rememberVectorPainter(
+                                            if (isDark) FeatherIcons.Sun else FeatherIcons.Moon
+                                        ),
+                                        contentDescription = if (isDark) "Modo claro" else "Modo oscuro",
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                // Botón de cierre de sesión
+                                IconButton(onClick = { showLogoutConfirm = true }) {
+                                    Icon(
+                                        painter = rememberVectorPainter(FeatherIcons.LogOut),
+                                        contentDescription = "Cerrar sesión",
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                 }
                             },
                         )

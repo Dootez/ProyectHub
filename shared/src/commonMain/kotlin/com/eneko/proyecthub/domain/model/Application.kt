@@ -27,11 +27,21 @@ enum class ApplicationStatus(val raw: String) {
     }
 }
 
-/** Postulación. `id` y `projectId` son `BIGINT` → `Long`. */
+/**
+ * Postulación. `id` y `projectId` son `BIGINT` → `Long`.
+ *
+ * - [updatedAt]: timestamp del último cambio de estado; relleno por el trigger
+ *   `applications_set_updated_at` en Postgres. Null sólo en postulaciones muy
+ *   antiguas creadas antes del trigger.
+ * - [archived]: flag local de archivo. La fila persiste en BBDD; sólo se
+ *   oculta del listado activo cuando `archived = true`.
+ */
 data class Application(
     val id: Long,
     val projectId: Long,
     val developerId: String,
     val status: ApplicationStatus,
     val createdAt: String? = null,
+    val updatedAt: String? = null,
+    val archived: Boolean = false,
 )

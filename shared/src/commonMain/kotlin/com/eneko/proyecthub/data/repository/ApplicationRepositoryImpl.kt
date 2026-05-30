@@ -3,6 +3,7 @@ package com.eneko.proyecthub.data.repository
 import com.eneko.proyecthub.core.network.SupabaseConfig
 import com.eneko.proyecthub.core.network.runCatchingDomain
 import com.eneko.proyecthub.data.remote.api.PostgrestApi
+import com.eneko.proyecthub.data.remote.dto.ApplicationArchiveDto
 import com.eneko.proyecthub.data.remote.dto.ApplicationDto
 import com.eneko.proyecthub.data.remote.dto.ApplicationInsertDto
 import com.eneko.proyecthub.data.remote.dto.ApplicationStatusUpdateDto
@@ -23,8 +24,24 @@ internal class ApplicationRepositoryImpl(
         withContext(Dispatchers.IO) {
             runCatchingDomain("las postulaciones") {
                 selectMany<ApplicationDto>(
-                    filters = listOf("developer_id" to "eq.$developerId"),
+                    filters = listOf(
+                        "developer_id" to "eq.$developerId",
+                        "archived" to "eq.false",
+                    ),
                     order = "created_at.desc",
+                ).map { it.toDomain() }
+            }
+        }
+
+    override suspend fun getArchivedByDeveloper(developerId: String): List<Application> =
+        withContext(Dispatchers.IO) {
+            runCatchingDomain("las postulaciones archivadas") {
+                selectMany<ApplicationDto>(
+                    filters = listOf(
+                        "developer_id" to "eq.$developerId",
+                        "archived" to "eq.true",
+                    ),
+                    order = "updated_at.desc",
                 ).map { it.toDomain() }
             }
         }
@@ -76,4 +93,15 @@ internal class ApplicationRepositoryImpl(
                 ).toDomain()
             }
         }
+
+    override suspend fun setArchived(applicationId: Long, archived: Boolean) {
+        withContext(Dispatchers.IO) {
+            runCatchingDomain("el archivo de la postulación") {
+                updateNoReturn(
+                    filters = listOf("id" to "eq.$applicationId"),
+                    payload = ApplicationArchiveDto(archived),
+                )
+            }
+        }
+    }
 }

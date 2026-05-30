@@ -1,5 +1,6 @@
 package com.eneko.proyecthub.presentation.developer.feed
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -25,12 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.core.screen.ScreenKey
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.Project
@@ -49,6 +53,8 @@ fun HomeFeedScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val appliedIds by viewModel.appliedProjectIds.collectAsStateWithLifecycle()
+    val visitedIds by viewModel.visitedProjectIds.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
         FeedFilterBar(
@@ -69,7 +75,12 @@ fun HomeFeedScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(projects, key = { it.id }) { project ->
-                            ProjectCard(project = project, onClick = { onProjectClick(project) })
+                            ProjectCard(
+                                project = project,
+                                isApplied = project.id in appliedIds,
+                                isVisited = project.id in visitedIds,
+                                onClick = { onProjectClick(project) },
+                            )
                         }
                     }
                 }
@@ -79,13 +90,9 @@ fun HomeFeedScreen(
 }
 
 /**
- * Barra superior de filtros del feed. Combina:
- *  - Chips de nivel de experiencia (junior / mid / senior, exclusivos).
- *  - Campo de texto para presupuesto mínimo (numérico).
- *  - Campo de texto para skills (separadas por coma, se traducen al `cs.{...}`
- *    de PostgREST en la capa de datos).
- *
- * Cada cambio dispara `updateFilters` en el VM, que vuelve a hacer la query.
+ * Barra superior de filtros del feed.
+ *  - Chips de nivel de experiencia en fila desplazable.
+ *  - Campos de tecnologías y presupuesto mínimo en fila doble.
  */
 @Composable
 private fun FeedFilterBar(
@@ -96,14 +103,14 @@ private fun FeedFilterBar(
         mutableStateOf(filters.skills.joinToString(", "))
     }
     var budgetInput by remember(filters.minBudget) {
-        mutableStateOf(filters.minBudget?.let { "%.0f".formatLikeCsv(it) } ?: "")
+        mutableStateOf(filters.minBudget?.let { it.toLong().toString() } ?: "")
     }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Chips de nivel de experiencia en fila desplazable para evitar overflow.
+        // Chips de nivel en fila horizontal desplazable
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,10 +131,9 @@ private fun FeedFilterBar(
                 onFiltersChange(filters.copy(experienceLevel = "senior"))
             }
         }
+        // Campos de texto en dos columnas
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedTextField(
@@ -167,8 +173,20 @@ private fun ExperienceChip(label: String, selected: Boolean, onClick: () -> Unit
     FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
 }
 
+/**
+ * Tarjeta de oferta en el feed.
+ *
+ * Muestra etiquetas de estado de interacción del developer:
+ *  - "Ya aplicado" → el developer ya tiene una postulación activa o archivada.
+ *  - "Visitado"    → el developer abrió el detalle en esta sesión (no persiste).
+ */
 @Composable
-private fun ProjectCard(project: Project, onClick: () -> Unit) {
+private fun ProjectCard(
+    project: Project,
+    isApplied: Boolean,
+    isVisited: Boolean,
+    onClick: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +197,19 @@ private fun ProjectCard(project: Project, onClick: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 BudgetTag(project.budget)
+            }
+            // Etiquetas de interacción del developer
+            if (isApplied || isVisited) {
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isApplied) {
+                        InteractionChip(label = "✓ Ya aplicado", color = Color(0xFF2E7D32))
+                    } else if (isVisited) {
+                        InteractionChip(label = "Visitado", color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
             }
             Text(
                 text = "Nivel: ${project.experienceLevel}",
@@ -200,28 +231,67 @@ private fun ProjectCard(project: Project, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            // Fecha de publicación
+            project.createdAt?.let { date ->
+                Text(
+                    text = "Publicado: ${formatDate(date)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
         }
     }
 }
 
+/** Chip pequeño de interacción (visitado / ya aplicado). */
+@Composable
+private fun InteractionChip(label: String, color: Color) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        modifier = Modifier
+            .background(color, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    )
+}
+
 /**
- * Voyager [Screen] raíz del tab Feed. Inyecta el ViewModel desde
- * [LocalAppGraph] y empuja [ProjectDetailRoute] cuando el usuario tapea
- * una tarjeta.
+ * Voyager [Screen] raíz del tab Feed.
+ *
+ * `developerId` se pasa al construir el Screen desde [DeveloperFeedTab] para
+ * que el ViewModel pueda cargar las postulaciones del dev y marcar las tarjetas
+ * que ya tiene postuladas.
  */
-data object FeedRoute : Screen {
+data class FeedRoute(val developerId: String) : Screen {
+    override val key: ScreenKey = "feed-$developerId"
+
     @Composable
     override fun Content() {
         val graph = LocalAppGraph.current
         val navigator = LocalNavigator.currentOrThrow
-        val vm = remember(graph) { HomeFeedViewModel(graph.getValidatedProjects) }
+        val vm = remember(graph, developerId) {
+            HomeFeedViewModel(
+                getProjects = graph.getValidatedProjects,
+                applicationRepository = graph.applicationRepository,
+                developerId = developerId,
+            )
+        }
         HomeFeedScreen(
             viewModel = vm,
-            onProjectClick = { project -> navigator.push(ProjectDetailRoute(project.id)) },
+            onProjectClick = { project ->
+                vm.markVisited(project.id)
+                navigator.push(ProjectDetailRoute(project.id))
+            },
         )
     }
 }
 
-// `String.format("%.0f", d)` no está en commonMain — implementamos un mini
-// formateador para mostrar el presupuesto sin decimales en el text field.
-private fun String.formatLikeCsv(value: Double): String = value.toLong().toString()
+/** Formatea una fecha ISO-8601 a "dd/MM/yyyy" para mostrarlo en cards. */
+internal fun formatDate(iso: String): String {
+    // iso viene como "2024-05-12T10:30:00+00:00" o "2024-05-12T10:30:00Z"
+    val datePart = iso.substringBefore('T')
+    val parts = datePart.split('-')
+    return if (parts.size == 3) "${parts[2]}/${parts[1]}/${parts[0]}" else datePart
+}

@@ -27,8 +27,14 @@ internal object DeveloperFeedTab : Tab {
     @Composable
     override fun Content() {
         val navController = LocalNavigationController.current
+        val session = LocalSession.current
 
-        Navigator(FeedRoute) { navigator ->
+        Navigator(
+            // FeedRoute necesita graph + session para instanciar su ViewModel.
+            // Los pasamos embebidos en el Screen vía LocalAppGraph / LocalSession,
+            // que ya están disponibles por encima en la jerarquía.
+            FeedRoute(developerId = session.userId)
+        ) { navigator ->
             // Sincroniza el estado del Navigator interno con el TopAppBar global.
             SideEffect {
                 navController.canGoBack = navigator.canPop
@@ -64,6 +70,8 @@ internal object DeveloperApplicationsTab : Tab {
             MyApplicationsViewModel(
                 developerId = session.userId,
                 getApplications = graph.getMyApplications,
+                getArchivedApplications = graph.getArchivedApplications,
+                archiveApplication = graph.archiveApplication,
             )
         }
         MyApplicationsScreen(viewModel = vm)

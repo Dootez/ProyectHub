@@ -35,6 +35,8 @@ import com.eneko.proyecthub.domain.usecase.company.UpdateCompanyProfileUseCase
 import com.eneko.proyecthub.domain.usecase.company.UpdateProjectUseCase
 import com.eneko.proyecthub.domain.usecase.company.ViewCandidateProfileUseCase
 import com.eneko.proyecthub.domain.usecase.developer.ApplyToProjectUseCase
+import com.eneko.proyecthub.domain.usecase.developer.ArchiveApplicationUseCase
+import com.eneko.proyecthub.domain.usecase.developer.GetArchivedApplicationsUseCase
 import com.eneko.proyecthub.domain.usecase.developer.GetMyApplicationsUseCase
 import com.eneko.proyecthub.domain.usecase.developer.GetValidatedProjectsUseCase
 import com.eneko.proyecthub.data.remote.client.defaultHttpClientEngine
@@ -93,6 +95,8 @@ class AppGraph(
 
     val getValidatedProjects = GetValidatedProjectsUseCase(projectRepository)
     val getMyApplications = GetMyApplicationsUseCase(applicationRepository, projectRepository)
+    val getArchivedApplications = GetArchivedApplicationsUseCase(applicationRepository, projectRepository)
+    val archiveApplication = ArchiveApplicationUseCase(applicationRepository)
     val updateDeveloperProfile = UpdateDeveloperProfileUseCase(developerRepository)
     val applyToProject = ApplyToProjectUseCase(applicationRepository)
 

@@ -1,5 +1,6 @@
 package com.eneko.proyecthub
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import com.eneko.proyecthub.presentation.auth.signup.SignUpViewModel
 import com.eneko.proyecthub.presentation.navigation.LocalAppGraph
 import com.eneko.proyecthub.presentation.navigation.LocalSession
 import com.eneko.proyecthub.presentation.navigation.RoleHomeScreen
+import com.eneko.proyecthub.presentation.theme.LocalDarkTheme
 import com.eneko.proyecthub.presentation.theme.ProyectHubTheme
 
 /**
@@ -33,13 +35,22 @@ import com.eneko.proyecthub.presentation.theme.ProyectHubTheme
  * - Con sesión: arranca un Voyager `Navigator` sobre [RoleHomeScreen], que
  *   monta el `TabNavigator` correspondiente al rol.
  *
- * Provee el [LocalAppGraph] en todo el árbol para que las pantallas accedan
- * a casos de uso sin que cada Tab/Screen tenga que recibirlos por argumento.
+ * Provee el [LocalAppGraph] y el [LocalDarkTheme] en todo el árbol para que
+ * las pantallas accedan a casos de uso y al toggle de tema sin acoplamientos.
  */
 @Composable
 fun App(graph: AppGraph) {
-    ProyectHubTheme {
-        CompositionLocalProvider(LocalAppGraph provides graph) {
+    // El modo oscuro se inicializa siguiendo el sistema operativo y puede
+    // togglarse manualmente desde el botón del TopAppBar.
+    val systemDark = isSystemInDarkTheme()
+    var darkTheme by remember { mutableStateOf(systemDark) }
+    val toggleDark = { darkTheme = !darkTheme }
+
+    ProyectHubTheme(darkTheme = darkTheme) {
+        CompositionLocalProvider(
+            LocalAppGraph provides graph,
+            LocalDarkTheme provides (darkTheme to toggleDark),
+        ) {
             val session by graph.authRepository.session.collectAsStateWithLifecycle()
             var showSignUp by remember { mutableStateOf(false) }
 

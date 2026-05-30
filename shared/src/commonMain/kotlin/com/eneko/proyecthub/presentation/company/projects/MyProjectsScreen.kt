@@ -28,6 +28,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.eneko.proyecthub.domain.model.Project
 import com.eneko.proyecthub.domain.model.ProjectStatus
+import com.eneko.proyecthub.presentation.developer.feed.formatDate
 import com.eneko.proyecthub.presentation.common.BudgetTag
 import com.eneko.proyecthub.presentation.common.EmptyState
 import com.eneko.proyecthub.presentation.common.PullToRefreshContainer
@@ -92,6 +93,14 @@ private fun ProjectListItem(project: Project, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            project.createdAt?.let { date ->
+                Text(
+                    text = "Publicado: ${formatDate(date)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
