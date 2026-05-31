@@ -40,7 +40,7 @@ import compose.icons.feathericons.Users
 @Composable
 fun AdminDashboardScreen(viewModel: AdminDashboardViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    UiStateContainer(state) { metrics ->
+    UiStateContainer(state, onRetry = viewModel::refresh) { metrics ->
         // Centrado con max-width para que en ventanas muy anchas no se estire.
         Box(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),

@@ -13,6 +13,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.errors.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -52,6 +53,16 @@ internal suspend inline fun <T> runCatchingDomain(
         throw DomainException.Network(t)
     } catch (t: DomainException) {
         throw t
+    } catch (t: SerializationException) {
+        // La respuesta llegó pero no pudo deserializarse — normalmente indica que
+        // la función RPC o tabla no tiene la firma esperada, o que los nombres de
+        // columna no coinciden con el DTO. El mensaje original de kotlinx ayuda
+        // a diagnosticar sin exponer detalles técnicos al usuario final.
+        throw DomainException.Conflict(
+            "La respuesta del servidor no tiene el formato esperado " +
+                "para '$resource'. Comprueba que la función RPC o la tabla " +
+                "existe en la base de datos con la firma correcta."
+        )
     } catch (t: Throwable) {
         throw DomainException.Unknown(t)
     }
