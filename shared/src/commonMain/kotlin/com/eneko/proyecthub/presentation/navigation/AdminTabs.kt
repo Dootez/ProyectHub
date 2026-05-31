@@ -60,7 +60,7 @@ internal object AdminUsersTab : Tab {
     @Composable
     override fun Content() {
         val graph = LocalAppGraph.current
-        val vm = remember(graph) { UserManagementViewModel(graph.getUsers) }
+        val vm = remember(graph) { UserManagementViewModel(graph.getUsers, graph.banUser) }
         UserManagementScreen(viewModel = vm)
     }
 }

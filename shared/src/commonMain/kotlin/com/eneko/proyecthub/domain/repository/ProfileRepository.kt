@@ -18,4 +18,10 @@ interface ProfileRepository {
     ): List<Profile>
 
     suspend fun getById(id: String): Profile
+
+    /**
+     * Banea o desbanea un usuario por su id.
+     * Solo el admin puede ejecutar esta operación (controlado por RLS en BBDD).
+     */
+    suspend fun setBanned(userId: String, banned: Boolean)
 }

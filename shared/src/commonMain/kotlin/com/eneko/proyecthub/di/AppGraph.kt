@@ -20,6 +20,7 @@ import com.eneko.proyecthub.domain.repository.CompanyRepository
 import com.eneko.proyecthub.domain.repository.DeveloperRepository
 import com.eneko.proyecthub.domain.repository.ProfileRepository
 import com.eneko.proyecthub.domain.repository.ProjectRepository
+import com.eneko.proyecthub.domain.usecase.admin.BanUserUseCase
 import com.eneko.proyecthub.domain.usecase.admin.GetAdminMetricsUseCase
 import com.eneko.proyecthub.domain.usecase.admin.GetPendingProjectsUseCase
 import com.eneko.proyecthub.domain.usecase.admin.GetUsersUseCase
@@ -92,6 +93,7 @@ class AppGraph(
     val getPendingProjects = GetPendingProjectsUseCase(projectRepository)
     val validateProject = ValidateProjectUseCase(projectRepository)
     val getUsers = GetUsersUseCase(profileRepository)
+    val banUser = BanUserUseCase(profileRepository)
 
     val getValidatedProjects = GetValidatedProjectsUseCase(projectRepository)
     val getMyApplications = GetMyApplicationsUseCase(applicationRepository, projectRepository)

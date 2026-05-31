@@ -42,14 +42,20 @@ internal class AuthRepositoryImpl(
             // Activar el token antes de consultar profiles para que la petición
             // siguiente ya vaya autenticada.
             sessionStore.update(mapped)
-            // El rol del JWT proviene de user_metadata, que solo existe si se
-            // pasó explícitamente en el signup. Usuarios creados desde el
-            // dashboard de Supabase (ej. admin) no tienen ese campo → el JWT
-            // caería en el fallback DEVELOPER. Leemos el rol real de `profiles`,
-            // que es la fuente de verdad, y corregimos la sesión en memoria y en
-            // disco antes de devolverla.
-            val realRole = profileRepository.getById(mapped.userId).role
-            val corrected = mapped.copy(role = realRole)
+            // Leer el perfil completo: fuente de verdad para rol y banned.
+            // Usuarios del dashboard de Supabase no tienen user_metadata.role
+            // en el JWT → sin esta corrección caerían en el fallback DEVELOPER.
+            val profile = profileRepository.getById(mapped.userId)
+            if (profile.banned) {
+                // Limpiar sesión local antes de lanzar el error para que no
+                // quede una sesión huérfana activada en el dispositivo.
+                sessionStore.clear()
+                throw DomainException.Authentication(
+                    "Has sido baneado de la plataforma. " +
+                        "Contacta al administrador si crees que es un error."
+                )
+            }
+            val corrected = mapped.copy(role = profile.role)
             sessionStore.update(corrected)
             corrected
         }

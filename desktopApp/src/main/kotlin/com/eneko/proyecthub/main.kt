@@ -49,7 +49,9 @@ fun main() {
             state = windowState,
             title = "ProyectHub — Escritorio",
         ) {
-            App(graph)
+            // adminOnly = true: solo usuarios con rol ADMIN pueden acceder.
+            // Si se loga un developer o empresa se cierra la sesión automáticamente.
+            App(graph, adminOnly = true)
         }
     }
 

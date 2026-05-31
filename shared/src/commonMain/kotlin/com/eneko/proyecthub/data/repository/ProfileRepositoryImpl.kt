@@ -3,6 +3,7 @@ package com.eneko.proyecthub.data.repository
 import com.eneko.proyecthub.core.network.SupabaseConfig
 import com.eneko.proyecthub.core.network.runCatchingDomain
 import com.eneko.proyecthub.data.remote.api.PostgrestApi
+import com.eneko.proyecthub.data.remote.dto.ProfileBanDto
 import com.eneko.proyecthub.data.remote.dto.ProfileDto
 import com.eneko.proyecthub.data.remote.dto.toDomain
 import com.eneko.proyecthub.domain.model.Profile
@@ -41,6 +42,25 @@ internal class ProfileRepositoryImpl(
     override suspend fun getById(id: String): Profile = withContext(Dispatchers.IO) {
         runCatchingDomain("el perfil $id") {
             selectSingle<ProfileDto>(filters = listOf("id" to "eq.$id")).toDomain()
+        }
+    }
+
+    /**
+     * Banea o desbanea un usuario.
+     *
+     * La RLS policy "Admin puede banear usuarios" (ver scripts SQL) restringe
+     * este UPDATE a usuarios con rol `admin` en `profiles`. El PATCH fallará
+     * con 406 si la política bloquea la operación — [updateOne] lo detecta y
+     * lanza [com.eneko.proyecthub.core.result.DomainException.NotFound].
+     */
+    override suspend fun setBanned(userId: String, banned: Boolean) {
+        withContext(Dispatchers.IO) {
+            runCatchingDomain("el estado de baneo del usuario") {
+                updateOne<ProfileDto>(
+                    filters = listOf("id" to "eq.$userId"),
+                    payload = ProfileBanDto(banned),
+                )
+            }
         }
     }
 }
